@@ -19,8 +19,44 @@ test_that("CALIBRATION_METHOD is configured", {
 
   expect_true(exists("CALIBRATION_METHOD"),
               info = "CALIBRATION_METHOD should be defined in config.R")
-  expect_true(CALIBRATION_METHOD %in% c("isotonic", "ensemble", "platt", "beta", "spline"),
+  expect_true(CALIBRATION_METHOD %in% c("none", "isotonic", "ensemble", "platt", "beta", "spline"),
               info = "CALIBRATION_METHOD should be a valid calibration method")
+})
+
+test_that("config.R defaults to no calibration (audit M4/M8)", {
+  config_path <- file.path(.test_project_root, "config.R")
+  content <- paste(readLines(config_path, warn = FALSE), collapse = "\n")
+  expect_match(content, 'CALIBRATION_METHOD <- getOption\\("nfl_sim.calibration", default = "none"\\)',
+               info = "The leaked spline must not be the default calibrator (audit M4)")
+  sim_content <- paste(readLines(file.path(.test_project_root, "NFLsimulation.R"), warn = FALSE), collapse = "\n")
+  expect_match(sim_content, 'getOption\\("nfl_sim.calibration",\\s+default = "none"\\)',
+               info = "NFLsimulation.R's standalone fallback must also default to none")
+})
+
+test_that("stored calibrators need an out-of-fold provenance manifest (audit M4)", {
+  sim_path <- file.path(.test_project_root, "NFLsimulation.R")
+  lines <- readLines(sim_path, warn = FALSE)
+  start <- grep("^\\.require_calibration_provenance <- function", lines)
+  expect_length(start, 1L)
+  end <- start + which(lines[start:length(lines)] == "}")[1] - 1L
+  env <- new.env()
+  eval(parse(text = lines[start:end]), envir = env)
+  check <- env$.require_calibration_provenance
+
+  # The shipped artifact has no manifest, so it is refused
+  artifact_path <- file.path(.test_project_root, "ensemble_calibration_production.rds")
+  if (file.exists(artifact_path)) {
+    expect_error(check(readRDS(artifact_path), artifact_path), "audit M4")
+  }
+  expect_error(check(list(models = list()), "x.rds"), "audit M4")
+  expect_error(check(list(provenance = list(out_of_fold = FALSE, input = "model_probability")), "x.rds"), "audit M4")
+  expect_error(check(list(provenance = list(out_of_fold = TRUE, input = "final_score")), "x.rds"), "audit M4")
+  expect_true(check(list(provenance = list(out_of_fold = TRUE, input = "model_probability")), "x.rds"))
+
+  # A refusal stops the run rather than falling back to another calibrator
+  content <- paste(lines, collapse = "\n")
+  expect_equal(lengths(regmatches(content, gregexpr("\\.require_calibration_provenance\\(\\.", content))), 3L)
+  expect_equal(lengths(regmatches(content, gregexpr('grepl\\("audit M4", conditionMessage\\(e\\), fixed = TRUE\\)\\) stop\\(e\\)', content))), 3L)
 })
 
 test_that("ensemble calibration file path is configured", {

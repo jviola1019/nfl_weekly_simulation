@@ -21,6 +21,31 @@ All notable changes to the NFL Prediction Model are documented in this file.
   - Playwright against a real run (`2026-w10-sim-20261111T053651Z`, served by `npm run local`): 134 passed, 0 failed;
   - `db-check`: 18 checks, 0 errors.
 
+### Calibration defaults to none; the leaked calibrator is refused (audit M4, M8)
+
+- **The defect:** `CALIBRATION_METHOD` defaulted to `spline`, so every run loaded the spline from `ensemble_calibration_production.rds`. That calibrator was fit on `pnorm((home_score - away_score + noise)/13)`, the final score (audit M4). It mapped the historical simulator probabilities (`p_model`) that train the deployment blend, while the slate's blend is served on the raw `home_p_2w_raw` (audit M8). The 2026 week 9 final test ran this way ("Calibration: spline (DIAGNOSTIC ONLY)").
+- **The fix:**
+  - `CALIBRATION_METHOD` defaults to `none` (config.R and the standalone fallback in NFLsimulation.R). `map_iso` is the identity, so the blend trains and serves on the same quantity, and the run records `none` and leakage-free.
+  - `spline` and `ensemble` load an artifact only if its `provenance` manifest says `out_of_fold = TRUE` and `input = "model_probability"`. The shipped `.rds` has none, so asking for it stops the run instead of falling back to isotonic.
+  - `make_calibrator("none")` is the identity in the OOS blend diagnostic.
+- **Unchanged:** the files `ensemble_calibration_implementation.R` and `ensemble_calibration_production.rds` stay until the owner decides on their deletion (A3).
+- **Tests:** `test-calibration.R` pins the default and the provenance refusal.
+- **Golden master:** it moves, because the blend's training inputs change.
+
+### The scheduled weekly simulation failed at "Resolve the week": fixed (2026-11-10)
+
+- **The failure:** the workflow's first scheduled run (2026-11-07 00:36Z, run 42319264760) stopped with "Invalid format '- The project is out-of-sync -- use `renv::status()` for details.'".
+- **The cause:** the step appended the whole stdout of `scripts/resolve_week.R` to `$GITHUB_OUTPUT`. renv prints that line to stdout when R starts in a project whose library, lockfile and code disagree, so it landed among the step's outputs.
+- **Why the tests missed it:** the script's test ran it with `--vanilla`, which skips the startup the workflow has.
+- **The fix:** the script appends its two lines (`week=`, `season=`) to the file `$GITHUB_OUTPUT` names, with LF endings, and the workflow no longer redirects stdout there.
+- **Tests** (each failed before the fix):
+  - the script, run with a startup profile that prints renv's line, leaves exactly `week=15` and `season=2024` in the output file;
+  - the workflow's step is pinned without the redirect;
+  - no workflow step may append an R process's stdout to `$GITHUB_OUTPUT`, `$GITHUB_ENV` or `$GITHUB_PATH`.
+- **Recorded, not changed:** why renv calls the project out of sync (`reports/2026-11-10/weekly-sim/README.md`).
+  - `renv.lock` records 29 packages that nothing in the project uses any more, among them `caret`, `gbm`, `performance`, `broom.mixed` and `doParallel` (`renv::status()`, renv 1.1.7).
+  - Removing them changes `renv.lock`, which is the owner's decision.
+
 ### Home-field default: league, after research (owner, 2026-11-05)
 
 - **The ask:** "choose whatever is recommended with extensive research". `HFA_TEAM_ESTIMATOR` now defaults to `league`: every team gets the league value as of the slate.
