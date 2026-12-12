@@ -136,7 +136,10 @@ jobs:
   # e2e/parity.spec.ts requires zero differing pixels on every public page and /desk at
   # 390/768/1440 px in both colour schemes. The snapshots live in the runner's temp dir.
   parity:
-    runs-on: ubuntu-latest
+    # Pinned: the offline path runs initdb from PG_BIN below, and ubuntu-24.04 ships PostgreSQL 16
+    # there. ubuntu-latest moved to ubuntu-26.04 in December 2026, which has no PostgreSQL 16, so
+    # `npm run local` stopped with "initdb not found" before any page was compared.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:

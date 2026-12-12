@@ -4,6 +4,12 @@ All notable changes to the NFL Prediction Model are documented in this file.
 
 ## [Unreleased]
 
+### Web CI: the parity check runs on ubuntu-24.04 again (2026-12-12)
+
+- **The failure:** the `parity` job in `ci-web.yml` failed on `main` and on every PR from 2026-12-12, before comparing any page: `npm run local: initdb not found at /usr/lib/postgresql/16/bin/initdb`.
+- **The cause:** `ubuntu-latest` became ubuntu-26.04, which has no PostgreSQL 16. The offline path builds its own cluster with the `initdb` that `PG_BIN` names.
+- **The fix:** the `parity` job is pinned to `ubuntu-24.04`, which ships PostgreSQL 16 at that path. The check itself is unchanged: the same pages, widths, colour schemes and zero-pixel rule.
+
 ### Calibration defaults to none; the leaked calibrator is refused (audit M4, M8)
 
 - **The defect:** `CALIBRATION_METHOD` defaulted to `spline`, so every run loaded the spline from `ensemble_calibration_production.rds`. That calibrator was fit on `pnorm((home_score - away_score + noise)/13)`, the final score (audit M4). It mapped the historical simulator probabilities (`p_model`) that train the deployment blend, while the slate's blend is served on the raw `home_p_2w_raw` (audit M8). The 2026 week 9 final test ran this way ("Calibration: spline (DIAGNOSTIC ONLY)").
