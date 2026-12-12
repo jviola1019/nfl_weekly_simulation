@@ -1653,7 +1653,7 @@ if (file.exists("config.R")) {
   GLMM_BLEND_W <- 0.38
   BLEND_META_MODEL    <- getOption("nfl_sim.blend_model",    default = "glmnet")
   BLEND_ALPHA         <- getOption("nfl_sim.blend_alpha",    default = 0.25)
-  CALIBRATION_METHOD  <- getOption("nfl_sim.calibration",    default = "spline")
+  CALIBRATION_METHOD  <- getOption("nfl_sim.calibration",    default = "none")
   USE_SOS            <- TRUE
   SOS_STRENGTH       <- 0.45
   USE_RECENCY_DECAY  <- TRUE
@@ -4740,7 +4740,34 @@ if (file.exists(.calib_path)) {
 .ensemble_model <- NULL
 .calibration_handled <- FALSE
 
-if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
+# Audit M4: a stored calibrator is used only if its provenance manifest says it was fit on
+# out-of-fold model probabilities. The shipped ensemble_calibration_production.rds has no
+# manifest (it was fit on pnorm of the final score), so it is refused, never silently used.
+.require_calibration_provenance <- function(obj, path) {
+  prov <- if (is.list(obj)) obj$provenance else NULL
+  if (!is.list(prov) || !isTRUE(prov$out_of_fold) || is.null(prov$input) ||
+      !identical(as.character(prov$input), "model_probability")) {
+    stop(sprintf(paste0(
+      "Calibration artifact '%s' has no out-of-fold provenance manifest (audit M4). ",
+      "Use options(nfl_sim.calibration = \"none\"), or refit with make_calibrator() on ",
+      "out-of-fold walk-forward predictions and record provenance = list(out_of_fold = TRUE, ",
+      "input = \"model_probability\", ...)."), path), call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "none") {
+  # Identity: no stored or in-sample calibrator touches the simulator probability (audit M4).
+  # The historical p_model that trains the blend and the slate's home_p_2w_raw that the blend
+  # is served on are then the same quantity (audit M8).
+  map_iso <- function(p) p
+  map_iso_nested <- function(p, fold_id = NULL) p
+  .calibration_handled <- TRUE
+  message("Calibration: none (identity; audit M4/M8)")
+  if (exists("update_calibration_quality", mode = "function")) {
+    update_calibration_quality(method = "none", leakage_free = TRUE)
+  }
+} else if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
   # Spline calibration: use GAM spline (unvalidated; calibrator fit on leaked data, audit M4)
   .use_spline <- FALSE
 
@@ -4759,6 +4786,7 @@ if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
     if (file.exists(spline_file)) {
       tryCatch({
         .spline_model <- readRDS(spline_file)
+        .require_calibration_provenance(.spline_model, spline_file)
         if (!is.null(.spline_model$predict)) {
           .spline_predict <- .spline_model$predict
           .use_spline <- TRUE
@@ -4770,6 +4798,7 @@ if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
           message(sprintf("Loaded SPLINE calibration (GAM object) from '%s'", spline_file))
         }
       }, error = function(e) {
+        if (grepl("audit M4", conditionMessage(e), fixed = TRUE)) stop(e)  # refuse, never fall back
         message(sprintf("Could not load spline from '%s': %s", spline_file, e$message))
       })
     }
@@ -4778,6 +4807,7 @@ if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
     if (!.use_spline && file.exists(ensemble_file)) {
       tryCatch({
         .ens <- readRDS(ensemble_file)
+        .require_calibration_provenance(.ens, ensemble_file)
         if (!is.null(.ens$models$spline) && !is.null(.ens$models$spline$predict)) {
           .spline_predict <- .ens$models$spline$predict
           .use_spline <- TRUE
@@ -4785,6 +4815,7 @@ if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
           message("  Ensemble calibrator loaded (invalid: fit on outcome-leaked data, audit M4)")
         }
       }, error = function(e) {
+        if (grepl("audit M4", conditionMessage(e), fixed = TRUE)) stop(e)  # refuse, never fall back
         message(sprintf("Could not load spline from ensemble: %s - falling back to isotonic", e$message))
       })
     }
@@ -4822,6 +4853,7 @@ if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
   if (file.exists(ensemble_file)) {
     tryCatch({
       .ensemble_model <- readRDS(ensemble_file)
+      .require_calibration_provenance(.ensemble_model, ensemble_file)
 
       # Validate ensemble model structure
       if (all(c("models", "weights", "calibrate") %in% names(.ensemble_model))) {
@@ -4835,6 +4867,7 @@ if (exists("CALIBRATION_METHOD") && tolower(CALIBRATION_METHOD) == "spline") {
         message("Ensemble file found but has invalid structure - falling back to isotonic")
       }
     }, error = function(e) {
+      if (grepl("audit M4", conditionMessage(e), fixed = TRUE)) stop(e)  # refuse, never fall back
       message(sprintf("Could not load ensemble calibration: %s - falling back to isotonic", e$message))
     })
   } else {
@@ -6897,6 +6930,10 @@ make_calibrator <- function(method, p, y, weights = NULL) {
   method <- tolower(ifelse(is.null(method) || !nzchar(method), "isotonic", method))
   p <- .clp(p)
   y <- as.numeric(y)
+
+  if (method == "none") {
+    return(function(newp) .clp(newp))  # identity (audit M4: no calibrator until one passes the gates)
+  }
 
   if (method == "beta") {
     df <- tibble::tibble(

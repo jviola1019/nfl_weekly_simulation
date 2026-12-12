@@ -4,6 +4,17 @@ All notable changes to the NFL Prediction Model are documented in this file.
 
 ## [Unreleased]
 
+### Calibration defaults to none; the leaked calibrator is refused (audit M4, M8)
+
+- **The defect:** `CALIBRATION_METHOD` defaulted to `spline`, so every run loaded the spline from `ensemble_calibration_production.rds`. That calibrator was fit on `pnorm((home_score - away_score + noise)/13)`, the final score (audit M4). It mapped the historical simulator probabilities (`p_model`) that train the deployment blend, while the slate's blend is served on the raw `home_p_2w_raw` (audit M8). The 2026 week 9 final test ran this way ("Calibration: spline (DIAGNOSTIC ONLY)").
+- **The fix:**
+  - `CALIBRATION_METHOD` defaults to `none` (config.R and the standalone fallback in NFLsimulation.R). `map_iso` is the identity, so the blend trains and serves on the same quantity, and the run records `none` and leakage-free.
+  - `spline` and `ensemble` load an artifact only if its `provenance` manifest says `out_of_fold = TRUE` and `input = "model_probability"`. The shipped `.rds` has none, so asking for it stops the run instead of falling back to isotonic.
+  - `make_calibrator("none")` is the identity in the OOS blend diagnostic.
+- **Unchanged:** the files `ensemble_calibration_implementation.R` and `ensemble_calibration_production.rds` stay until the owner decides on their deletion (A3).
+- **Tests:** `test-calibration.R` pins the default and the provenance refusal.
+- **Golden master:** it moves, because the blend's training inputs change.
+
 ### The scheduled weekly simulation failed at "Resolve the week": fixed (2026-11-10)
 
 - **The failure:** the workflow's first scheduled run (2026-11-07 00:36Z, run 42319264760) stopped with "Invalid format '- The project is out-of-sync -- use `renv::status()` for details.'".
