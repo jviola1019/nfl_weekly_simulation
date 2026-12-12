@@ -96,12 +96,15 @@ BLEND_META_MODEL <- getOption("nfl_sim.blend_model", default = "glmnet")
 BLEND_ALPHA <- getOption("nfl_sim.blend_alpha", default = 0.25)
 
 #' @description Probability calibration method
-#' @options "isotonic" (isotonic regression), "platt" (Platt scaling),
+#' @options "none" (identity), "isotonic" (isotonic regression), "platt" (Platt scaling),
 #'          "beta" (beta calibration), "ensemble" (weighted ensemble),
 #'          "spline" (GAM spline calibration)
-#' @default "spline"
-#' @validation Spline provides -6.9% Brier improvement (best); isotonic is broken (Brier 0.316)
-CALIBRATION_METHOD <- getOption("nfl_sim.calibration", default = "spline")
+#' @default "none" (audit M4/M8). The shipped spline/ensemble artifact was fit on
+#'          outcome-leaked inputs, so "spline" and "ensemble" now load only an artifact
+#'          whose provenance manifest says it was fit out of fold (see
+#'          .require_calibration_provenance() in NFLsimulation.R). A calibrator is
+#'          promoted only through the walk-forward backtest gates.
+CALIBRATION_METHOD <- getOption("nfl_sim.calibration", default = "none")
 
 #' @description Path to pre-trained ensemble calibration model
 #' @default "ensemble_calibration_production.rds"
