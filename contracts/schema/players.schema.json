@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "player_id": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "position": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "player_id",
+    "full_name"
+  ],
+  "additionalProperties": false
+}

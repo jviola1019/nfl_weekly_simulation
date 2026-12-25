@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import * as s from "../../db/schema";
 import { FIXTURE_BUNDLES, freshDb, hasDb, TEST_DATABASE_URL } from "../../test/pg";
 import { ingestBundle, loadBundle } from "../ingest/ingest";
 
@@ -67,5 +68,39 @@ describe.skipIf(!hasDb)("a published simulator run (Postgres)", () => {
       expect([...keys(d)].filter((k) => PRIVATE_KEY.test(k))).toEqual([]);
     }
     expect([...keys(await q.runCandidates(run!.runId))].filter((k) => PRIVATE_KEY.test(k))).toEqual([]);
+  });
+
+  it("the desk reads the run's player markets with each price valued at its own line", async () => {
+    const { run } = await q.publicSlate();
+    const markets = await q.deskProps(run!.runId);
+    expect(markets.length).toBe(32);
+    const m = markets.find((x) => x.playerId === "FX-LA-QB" && x.marketId === "passing_yards")!;
+    expect(m).toMatchObject({ teamId: "LA", line: 231.5, unpriced: 0 });
+    expect(m.prices.map((p) => `${p.venueId} ${p.side} ${p.line} ${p.priceAmerican}`).sort()).toEqual([
+      "fixture_book_a over 231.5 -110", "fixture_book_a under 231.5 -110", "fixture_book_b over 232.5 -105",
+      "fixture_book_b under 232.5 -120", "fixture_book_c over 230.5 -118", "fixture_book_c under 230.5 -104"
+    ]);
+    for (const p of m.prices) expect(p.value).toBeCloseTo(p.win * (p.priceAmerican > 0 ? 1 + p.priceAmerican / 100 : 1 - 100 / p.priceAmerican) + p.push - 1, 12);
+  });
+
+  it("a price captured after kickoff is never shown", async () => {
+    const { run } = await q.publicSlate();
+    const before = (await q.deskProps(run!.runId)).flatMap((m) => m.prices).length;
+    await db.getDb().insert(s.oddsSnapshots).values({
+      gameId: "2024_15_LA_SF", marketId: "passing_yards", venueId: "fixture_book_a", playerId: "FX-LA-QB", side: "over", line: "231.5",
+      priceAmerican: 400, capturedAt: "2024-12-13T03:00:00Z"
+    });
+    const after = (await q.deskProps(run!.runId)).flatMap((m) => m.prices);
+    expect(after.length).toBe(before);
+    expect(after.some((p) => p.priceAmerican === 400)).toBe(false);
+  });
+
+  it("the desk reads a game's kept simulations whole", async () => {
+    const { run } = await q.publicSlate();
+    const samples = await q.deskSamples(run!.runId, "2024_15_LA_SF");
+    expect(samples.length).toBe(120);
+    expect(samples[0]!.simNo).toBe(1);
+    expect(Object.keys(samples[0]!.stats).sort()).toEqual(["FX-LA-QB", "FX-LA-RB", "FX-LA-WR", "FX-SF-QB", "FX-SF-RB", "FX-SF-WR"]);
+    expect(await q.deskSamples(run!.runId, "2024_15_BUF_DET")).toEqual([]);
   });
 });

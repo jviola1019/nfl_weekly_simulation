@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "kinds": {
     "weekly": {
       "required": [
@@ -11,7 +11,12 @@
       "optional": [
         "venues",
         "markets",
+        "players",
         "score_distributions",
+        "prop_projections",
+        "prop_line_probs",
+        "sim_samples",
+        "odds_snapshots",
         "recommendations"
       ]
     },

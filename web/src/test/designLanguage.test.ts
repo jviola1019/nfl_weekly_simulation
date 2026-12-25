@@ -37,6 +37,8 @@ describe("design language", () => {
     expect(PAGES.map(rel).sort()).toEqual([
       "data-health/page.tsx",
       "desk/page.tsx",
+      "desk/prices/page.tsx",
+      "desk/sims/page.tsx",
       "evidence/page.tsx",
       "games/[id]/page.tsx",
       "login/page.tsx",

@@ -60,6 +60,7 @@ required_files <- c(
   "R/correlated_props.R",
   "R/bundle_writer.R",
   "R/sim_bundle.R",
+  "R/box_scores.R",
   "DESCRIPTION",
   "README.md",
   "CLAUDE.md"

@@ -12,7 +12,9 @@
 # Every problem found is a QA failure in the manifest (the ingest then stores the run
 # as qa_failed and keeps the last good run); nothing is filled in silently. A game
 # without a market line keeps NA market fields (audit M11).
-# Needs R/bundle_writer.R.
+#   - with player props whose draws were kept (R/box_scores.R): the prop tables and whole
+#     simulated games, all labelled unvalidated.
+# Needs R/bundle_writer.R, and R/box_scores.R when `props` is given.
 # =============================================================================
 
 SB_MASS <- 0.999
@@ -210,9 +212,17 @@ write_sim_bundle <- function(final, sims, schedule, quality, season, week, seed,
                                                 format(now, "%Y%m%dT%H%M%SZ", tz = "UTC")),
                              teams_csv = file.path("data", "reference", "teams.csv"),
                              contracts_dir = file.path("contracts", "schema"), renv_lock = "renv.lock",
-                             shrinkage = SHRINKAGE) {
+                             shrinkage = SHRINKAGE, props = NULL,
+                             include_quotes = bs_quotes_allowed()) {
   built <- build_sim_bundle_tables(final, sims, schedule, quality, teams_csv = teams_csv, now = now,
                                    shrinkage = shrinkage)
+  # Props are extra: a failure there is recorded and the game tables still stand
+  if (!is.null(attr(props, "draws"))) {
+    extra <- tryCatch(bs_tables(props, sims, include_quotes, as.character(final$game_id)),
+                      error = function(e) structure(list(), qa = paste("player props:", conditionMessage(e))))
+    built$tables <- c(built$tables, extra)
+    built$qa <- c(built$qa, attr(extra, "qa"))
+  }
   # provenance is part of the contract; a run outside a git checkout must not look clean
   if (length(git$code_git_sha) != 1 || is.na(git$code_git_sha) || !nzchar(git$code_git_sha)) {
     built$qa <- c(built$qa, "manifest: code_git_sha unavailable: run from a git checkout")

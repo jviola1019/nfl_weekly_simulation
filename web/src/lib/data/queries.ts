@@ -4,12 +4,14 @@
  * queries.test.ts and e2e/public-no-stakes.spec.ts). Desk functions are separate and
  * are called only after requireUser().
  */
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { getDb } from "../../db";
 import * as s from "../../db/schema";
+import { assembleProps, type PropMarket } from "../deskProps";
 import { deskCandidate, type GateRow } from "../policy";
+import type { SimSample } from "../simSamples";
 
 /*
  * React cache() makes a query that several parts of one page render ask for (the layout, the
@@ -173,6 +175,58 @@ export async function deskSlate() {
   const lines = candidate ? await candidateLines(run.runId, [candidate]) : [];
   const recs = await getDb().select().from(s.recommendations).where(eq(s.recommendations.runId, run.runId));
   return { run, games, candidate, lines, recs };
+}
+
+/** The desk's player markets for a run: projections, the chance at each line, and the prices seen before kickoff. */
+export async function deskProps(runId: string): Promise<PropMarket[]> {
+  const db = getDb();
+  const projections = await db
+    .select({ gameId: s.propProjections.gameId, playerId: s.propProjections.playerId, marketId: s.propProjections.marketId,
+              distParams: s.propProjections.distParams, fullName: s.players.fullName, position: s.players.position })
+    .from(s.propProjections)
+    .innerJoin(s.players, eq(s.players.playerId, s.propProjections.playerId))
+    .where(eq(s.propProjections.runId, runId))
+    .orderBy(asc(s.propProjections.gameId), asc(s.players.fullName), asc(s.propProjections.marketId));
+  if (!projections.length) return [];
+  const chances = await db
+    .select({ playerId: s.propLineProbs.playerId, marketId: s.propLineProbs.marketId, line: s.propLineProbs.line,
+              pOver: s.propLineProbs.pOver, pPush: s.propLineProbs.pPush })
+    .from(s.propLineProbs)
+    .where(eq(s.propLineProbs.runId, runId));
+  const quotes = await db
+    .select({ gameId: s.oddsSnapshots.gameId, playerId: s.oddsSnapshots.playerId, marketId: s.oddsSnapshots.marketId, venueId: s.oddsSnapshots.venueId,
+              side: s.oddsSnapshots.side, line: s.oddsSnapshots.line, priceAmerican: s.oddsSnapshots.priceAmerican, capturedAt: s.oddsSnapshots.capturedAt })
+    .from(s.oddsSnapshots)
+    .innerJoin(s.games, eq(s.games.gameId, s.oddsSnapshots.gameId))
+    .where(and(
+      inArray(s.oddsSnapshots.gameId, [...new Set(projections.map((p) => p.gameId))]),
+      isNotNull(s.oddsSnapshots.playerId), isNotNull(s.oddsSnapshots.priceAmerican),
+      lte(s.oddsSnapshots.capturedAt, s.games.kickoffUtc)
+    ));
+  return assembleProps(
+    projections,
+    chances.map((c) => ({ ...c, line: Number(c.line) })),
+    quotes.map((q) => ({
+      ...q, playerId: q.playerId!, priceAmerican: q.priceAmerican!, line: q.line === null ? null : Number(q.line),
+      capturedAt: new Date(q.capturedAt).toISOString()
+    }))
+  );
+}
+
+/** Venue names for the ids a page shows. */
+export async function venueNames(): Promise<Record<string, string>> {
+  const rows = await getDb().select({ venueId: s.venues.venueId, name: s.venues.displayName }).from(s.venues);
+  return Object.fromEntries(rows.map((r) => [r.venueId, r.name]));
+}
+
+/** The whole simulated games a run kept for one game. */
+export async function deskSamples(runId: string, gameId: string): Promise<SimSample[]> {
+  const rows = await getDb()
+    .select({ simNo: s.simSamples.simNo, homeScore: s.simSamples.homeScore, awayScore: s.simSamples.awayScore, stats: s.simSamples.stats })
+    .from(s.simSamples)
+    .where(and(eq(s.simSamples.runId, runId), eq(s.simSamples.gameId, gameId)))
+    .orderBy(asc(s.simSamples.simNo));
+  return rows.map((r) => ({ ...r, stats: r.stats as SimSample["stats"] }));
 }
 
 function aliasTeams(name: string) {
