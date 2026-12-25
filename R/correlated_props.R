@@ -480,7 +480,8 @@ run_game_props <- function(game_sim, home_team, away_team, season,
                            prop_types = c("passing", "rushing", "receiving", "receptions", "td"),
                            prop_odds_cache = NULL,
                            game_id = NULL, kickoff = NULL, week = NULL,
-                           players = NULL, defense_ranks = NULL, now = Sys.time()) {
+                           players = NULL, defense_ranks = NULL, now = Sys.time(),
+                           box_trials = 0L) {
 
   # Extract game totals from simulation
   if (is.list(game_sim) && "total" %in% names(game_sim)) {
@@ -576,6 +577,19 @@ run_game_props <- function(game_sim, home_team, away_team, season,
   # Why a prop has no market price, by "player|market" (audit P14, rule M11)
   unpriced_log <- list()
   quote_log <- list()   # what the price came from, by "player|market"
+  draw_log <- list()    # whole simulated games, when box_trials > 0 (R/box_scores.R)
+  keep_draws <- function(player_name, team, position, market_id, sim_values, line) {
+    if (box_trials <= 0) return(invisible(NULL))
+    ids <- unique(players$player_id[players$player_name == player_name])
+    if (length(ids) != 1 || is.na(ids)) return(invisible(NULL))   # no id, no box score: names are never matched
+    quoted <- if (is.null(prop_odds_cache) || !all(c("player_id", "prop_type", "game_id") %in% names(prop_odds_cache))) numeric() else {
+      q <- prop_odds_cache[prop_odds_cache$player_id %in% ids & prop_odds_cache$prop_type %in% market_id &
+                             prop_odds_cache$game_id %in% game_id, , drop = FALSE]
+      unlist(lapply(intersect(c("line", "line_over", "line_under"), names(q)), function(k) suppressWarnings(as.numeric(q[[k]]))))
+    }
+    draw_log[[length(draw_log) + 1]] <<- bs_draw_entry(as.character(ids), player_name, position, team, market_id, sim_values,
+                                                       box_trials, line, quoted)
+  }
 
   # `sim_values` or `p_yes` given: the best-EV quote across books and Kalshi, fee included (P12).
   # Neither: the display lookups for one named book.
@@ -756,6 +770,7 @@ run_game_props <- function(game_sim, home_team, away_team, season,
             p_push <- resolved$p_push
             p_push_over <- resolved$p_push_over
             p_push_under <- resolved$p_push_under
+            keep_draws(qb_name, qb_team, "QB", "passing_yards", sim_values, line)
 
             # Calculate EV using actual market odds (skip when odds missing)
             dec_over <- ifelse(
@@ -884,6 +899,7 @@ run_game_props <- function(game_sim, home_team, away_team, season,
             p_push <- resolved$p_push
             p_push_over <- resolved$p_push_over
             p_push_under <- resolved$p_push_under
+            keep_draws(pl_name, pl_team, pl_pos, "rushing_yards", sim_values, line)
 
             dec_over <- ifelse(
               is.finite(over_odds),
@@ -1011,6 +1027,7 @@ run_game_props <- function(game_sim, home_team, away_team, season,
             p_push <- resolved$p_push
             p_push_over <- resolved$p_push_over
             p_push_under <- resolved$p_push_under
+            keep_draws(pl_name, pl_team, pl_pos, "receiving_yards", sim_values, line)
 
             dec_over <- ifelse(
               is.finite(over_odds),
@@ -1135,6 +1152,7 @@ run_game_props <- function(game_sim, home_team, away_team, season,
             p_push <- resolved$p_push
             p_push_over <- resolved$p_push_over
             p_push_under <- resolved$p_push_under
+            keep_draws(pl_name, pl_team, pl_pos, "receptions", sim_values, line)
 
             dec_over <- ifelse(
               is.finite(over_odds),
@@ -1255,6 +1273,7 @@ run_game_props <- function(game_sim, home_team, away_team, season,
             )
 
             p_anytime <- mean(sim_values >= 1)
+            keep_draws(pl_name, pl_team, pl_pos, "anytime_td", sim_values, 0.5)
 
             # Get market odds for anytime TD from API
             market_td <- get_market_line_for_books(pl_name, "anytime_td", p_yes = p_anytime)
@@ -1365,6 +1384,7 @@ run_game_props <- function(game_sim, home_team, away_team, season,
     res$mkt_fair_over <- from_quote("fair_over", NA_real_)
     res$price_venue <- from_quote("venue", NA_character_)
     res$quote_captured_at <- as.POSIXct(from_quote("captured_at", NA_real_), origin = "1970-01-01", tz = "UTC")
+    if (length(draw_log)) attr(res, "draws") <- draw_log
     res
   } else {
     tibble::tibble()
@@ -1487,6 +1507,8 @@ govern_prop_rows <- function(ev_over, ev_under, p_over, p_under, over_odds, unde
 #' with game simulation outcomes.
 #'
 #' @param game_sim_results List of game simulation results (from NFLsimulation.R)
+#' @param box_trials Whole simulated games to keep per player, in attr(result, "draws");
+#'   0 keeps none. Above 0 it needs R/box_scores.R. No draw or result changes with it.
 #'   Each element should have: game_id, home_team, away_team, and simulation vectors
 #' @param schedule_data Schedule data with game info
 #' @param prop_types Vector of prop types to generate
@@ -1507,7 +1529,7 @@ govern_prop_rows <- function(ev_over, ev_under, p_over, p_under, over_odds, unde
 run_correlated_props <- function(game_sim_results, schedule_data = NULL,
                                   prop_types = c("passing", "rushing", "receiving", "receptions", "td"),
                                   season = NULL, prop_odds_cache = NULL, players = NULL,
-                                  now = Sys.time()) {
+                                  now = Sys.time(), box_trials = 0L) {
 
   message("\n=== Running Correlated Player Props ===")
 
@@ -1570,6 +1592,7 @@ run_correlated_props <- function(game_sim_results, schedule_data = NULL,
   }
 
   all_props <- list()
+  all_draws <- list()
 
   for (i in seq_len(nrow(games))) {
     game <- games[i, ]
@@ -1604,7 +1627,8 @@ run_correlated_props <- function(game_sim_results, schedule_data = NULL,
         ),
         week = if (is.na(game_week)) NULL else as.integer(game_week),
         players = if (is.null(players)) NULL else players[players$recent_team %in% c(game$home_team, game$away_team), , drop = FALSE],
-        now = now
+        now = now,
+        box_trials = box_trials
       )
     }, error = function(e) {
       warning(sprintf("Failed to generate props for %s: %s", game$game_id, e$message))
@@ -1612,6 +1636,7 @@ run_correlated_props <- function(game_sim_results, schedule_data = NULL,
     })
 
     if (nrow(game_props) > 0) {
+      all_draws[[as.character(game$game_id)]] <- attr(game_props, "draws")
       game_props$game_id <- game$game_id
       all_props[[length(all_props) + 1]] <- game_props
     }
@@ -1674,6 +1699,11 @@ run_correlated_props <- function(game_sim_results, schedule_data = NULL,
       }
     }
 
+    # set last: dplyr verbs above need not keep attributes
+    if (length(all_draws)) {
+      attr(results, "draws") <- all_draws
+      attr(results, "quotes") <- prop_odds_cache
+    }
     results
   } else {
     message("No player props generated")

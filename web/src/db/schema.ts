@@ -15,6 +15,7 @@
  *   - model_runs carries cycle_id, season, week, kind, qa, generated_utc.
  *   - bundle_ingests logs every ingest (idempotency on bundle_sha256).
  *   - clv_picks holds per-pick CLV rows for the evidence page's distribution.
+ *   - sim_samples keeps some simulated games whole, for the desk's box scores.
  *   - auth_throttle backs the login rate limit (ported from the FF app).
  */
 import { sql } from "drizzle-orm";
@@ -31,6 +32,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex
 } from "drizzle-orm/pg-core";
 
@@ -147,7 +149,11 @@ export const oddsSnapshots = pgTable(
     volume: numeric("volume"),
     capturedAt: ts("captured_at").notNull()
   },
-  (t) => [index("odds_game_market_idx").on(t.gameId, t.marketId, t.venueId, t.capturedAt)]
+  (t) => [
+    index("odds_game_market_idx").on(t.gameId, t.marketId, t.venueId, t.capturedAt),
+    // one quote is one row: two runs that saw the same capture add it once (nulls count as equal)
+    unique("odds_snapshots_quote_uk").on(t.gameId, t.marketId, t.venueId, t.playerId, t.side, t.line, t.capturedAt).nullsNotDistinct()
+  ]
 );
 
 export const closingLines = pgTable(
@@ -244,6 +250,20 @@ export const propLineProbs = pgTable(
     pPush: doublePrecision("p_push").notNull().default(0)
   },
   (t) => [primaryKey({ columns: [t.runId, t.playerId, t.marketId, t.line] })]
+);
+
+// Whole simulated games: the score and every player's numbers from one trial (R/sim_bundle.R).
+export const simSamples = pgTable(
+  "sim_samples",
+  {
+    runId: text("run_id").notNull().references(() => modelRuns.runId, { onDelete: "cascade" }),
+    gameId: text("game_id").notNull().references(() => games.gameId),
+    simNo: integer("sim_no").notNull(),
+    homeScore: integer("home_score").notNull(),
+    awayScore: integer("away_score").notNull(),
+    stats: jsonb("stats").notNull() // {player_id: {market_id: number}}
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.gameId, t.simNo] })]
 );
 
 // rec_id is unique within a run, not globally: every re-run of a week (Wed/Sat/Sun,

@@ -9,7 +9,7 @@
 # stores it as qa_failed without moving the publish pointer (NBA publish_policy).
 # =============================================================================
 
-BW_SCHEMA_VERSION <- "1.0.0"
+BW_SCHEMA_VERSION <- "1.1.0"
 
 #' Read a contract schema (contracts/schema/<name>.schema.json)
 bw_read_schema <- function(name, contracts_dir = file.path("contracts", "schema")) {

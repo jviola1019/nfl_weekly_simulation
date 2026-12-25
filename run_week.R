@@ -60,7 +60,9 @@ message("This runs the Monte Carlo simulation and writes a web bundle (view it w
 tryCatch({
   # Bundle writer, and the code's git state before this run rewrites artifacts/
   source("R/bundle_writer.R")
+  source("R/box_scores.R")
   source("R/sim_bundle.R")
+  if (!exists("odds_markets_catalog", mode = "function")) source("R/odds/snapshots.R")
   run_git <- sb_git_state()
 
   source("NFLsimulation.R")
@@ -88,7 +90,8 @@ tryCatch({
             game_sim_results = last_simulation_results,
             schedule_data = if (exists("schedule_for_props")) schedule_for_props else NULL,
             prop_types = if (exists("PROP_TYPES")) PROP_TYPES else c("passing", "rushing", "receiving", "td"),
-            season = SEASON
+            season = SEASON,
+            box_trials = BS_BOX_TRIALS
           )
         }, error = function(e) {
           message(sprintf("Player props generation failed: %s", e$message))
@@ -187,7 +190,8 @@ tryCatch({
   # draws missing (NFLsimulation.R's export failed) -> every game is a QA failure, not a crash
   sim_bundle <- write_sim_bundle(
     final = final, sims = get0("last_simulation_results", ifnotfound = NULL), schedule = sched, quality = get_data_quality(),
-    season = SEASON, week = WEEK_TO_SIM, seed = SEED, n_sims = N_TRIALS, git = run_git
+    season = SEASON, week = WEEK_TO_SIM, seed = SEED, n_sims = N_TRIALS, git = run_git,
+    props = get0("props_results", ifnotfound = NULL)
   )
   report_sim_bundle(sim_bundle)
 

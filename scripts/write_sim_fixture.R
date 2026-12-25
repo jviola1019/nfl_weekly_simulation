@@ -10,6 +10,9 @@
 # and needs no RNG or network. BUF @ DET loses its market the way NFLsimulation.R
 # flags a missing line (market_available = FALSE with the model probability left in
 # home_p_2w_mkt), so the web tests cover the no-market path (audit M11).
+# The first two games also carry invented players, prices and kept trials (R/box_scores.R):
+# the names say "Fixture", the books are "Fixture Book A" to "C", and no number is a projection
+# or a real price, so the desk's Prices and Simulations screens can be tested.
 # Written by the production builder (R/sim_bundle.R); test-sim-bundle.R checks that
 # the committed tables equal what this script writes. Exit 1 when QA fails.
 # =============================================================================
@@ -17,6 +20,8 @@
 source("config.R")   # SHRINKAGE: C3 p_home_final is shrunk toward the market as in production
 source("R/utils.R")  # shrink_probability_toward_market
 source("R/bundle_writer.R")
+source("R/odds/snapshots.R")  # the market catalog
+source("R/box_scores.R")
 source("R/sim_bundle.R")
 
 SF_CYCLE <- "weekly-sim-2024-w15"
@@ -33,12 +38,59 @@ sf_draws <- function(mu_home, mu_away) {
   home <- stats::qnbinom(u, size = SF_SIZE, mu = mu_home)
   # 7919 is prime and coprime with SF_N, so this is a permutation of 1..SF_N
   away <- stats::qnbinom(u, size = SF_SIZE, mu = mu_away)[(seq_len(SF_N) * 7919L) %% SF_N + 1L]
+  # the same shuffle for both teams: every pair stays together, and the first trials (the kept ones) are a mix
+  o <- (seq_len(SF_N) * 3571L) %% SF_N + 1L
+  home <- home[o]
+  away <- away[o]
   list(home = home, away = away, total = home + away, margin = home - away, n_trials = SF_N)
 }
 
 sf_novig_home <- function(home_ml, away_ml) {
   q <- function(ml) ifelse(ml < 0, -ml / (-ml + 100), 100 / (ml + 100))
   q(home_ml) / (q(home_ml) + q(away_ml))
+}
+
+# Invented players: per team a passer, a runner and a receiver, with invented averages
+SF_TRIALS <- 120L
+SF_ROLES <- list(
+  list(role = "Passer", position = "QB", markets = c(passing_yards = 231.5, rushing_yards = 14.5)),
+  list(role = "Runner", position = "RB", markets = c(rushing_yards = 58.5, receptions = 2.5, anytime_td = 0.5)),
+  list(role = "Receiver", position = "WR", markets = c(receiving_yards = 61.5, receptions = 4.5, anytime_td = 0.5))
+)
+SF_SPREAD <- c(passing_yards = 58, rushing_yards = 24, receiving_yards = 27)
+SF_COUNTS <- c(receptions = 0.4, anytime_td = 0.05)
+
+# Quantile draws under a fixed permutation, like the scores: the same on every OS, no RNG
+sf_prop_draws <- function(market, line, k) {
+  step <- 7919 + 2018 * k
+  while (step %% 5 == 0) step <- step + 2   # odd and not a multiple of 5: coprime with SF_N, so a permutation
+  u <- stats::ppoints(SF_N)[(seq_len(SF_N) * step) %% SF_N + 1]
+  if (market %in% names(SF_SPREAD)) return(pmax(0, round(stats::qnorm(u, line + 2, SF_SPREAD[[market]]))))
+  as.numeric(stats::qpois(u, line + SF_COUNTS[[market]]))
+}
+
+sf_props <- function(games, now) {
+  draws <- list()
+  quotes <- list()
+  k <- 0L
+  for (g in games) for (side in c("away", "home")) for (r in SF_ROLES) {
+    team <- g[[side]]
+    pid <- sprintf("FX-%s-%s", team, r$position)
+    name <- sprintf("Fixture %s %s", r$role, team)
+    for (m in names(r$markets)) {
+      k <- k + 1L
+      line <- r$markets[[m]]
+      sims <- sf_prop_draws(m, line, k)
+      # three invented books: the same bet at slightly different prices, and for yards at different lines
+      offered <- if (m %in% names(SF_SPREAD)) line + c(0, 1, -1) else rep(line, 3)
+      quotes[[k]] <- data.frame(player_id = pid, prop_type = m, game_id = g$id, captured_at = now - 3600, venue = "book",
+                                book = c("Fixture Book A", "Fixture Book B", "Fixture Book C"), line = offered, line_over = offered, line_under = offered,
+                                over_odds = if (m == "anytime_td") c(120, 105, 130) else c(-110, -105, -118),
+                                under_odds = if (m == "anytime_td") c(-150, NA, NA) else c(-110, -120, -104), stringsAsFactors = FALSE)
+      draws[[g$id]] <- c(draws[[g$id]], list(bs_draw_entry(pid, name, r$position, team, m, sims, SF_TRIALS, line, offered)))
+    }
+  }
+  structure(list(), draws = draws, quotes = do.call(rbind, quotes))
 }
 
 sf_inputs <- function(games_csv = file.path("backtest", "data", "games.csv")) {
@@ -69,8 +121,12 @@ sf_inputs <- function(games_csv = file.path("backtest", "data", "games.csv")) {
 
 sf_write <- function(out_root = file.path("contracts", "fixtures", "bundles")) {
   i <- sf_inputs()
+  # The kickoffs are in 2024, so the invented prices are captured before the first of them
+  props <- sf_props(list(list(id = "2024_15_LA_SF", away = "LA", home = "SF"), list(id = "2024_15_BAL_NYG", away = "BAL", home = "NYG")),
+                    as.POSIXct("2024-12-12 18:00:00", tz = "UTC"))
   write_sim_bundle(i$final, i$sims, i$schedule, i$quality, season = 2024L, week = 15L, seed = NULL,
-                   n_sims = SF_N, out_root = out_root, now = SF_NOW, cycle_id = SF_CYCLE)
+                   n_sims = SF_N, out_root = out_root, now = SF_NOW, cycle_id = SF_CYCLE, props = props,
+                   include_quotes = TRUE)   # invented prices, so CI may write them
 }
 
 if (sys.nframe() == 0L) {

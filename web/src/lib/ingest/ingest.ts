@@ -89,18 +89,23 @@ export function loadBundle(dir: string): LoadedBundle {
 function toProps(table: Table, row: Record<string, unknown>, extra: Record<string, unknown> = {}) {
   const out: Record<string, unknown> = { ...extra };
   for (const [prop, column] of Object.entries(getTableColumns(table))) {
-    if (column.name in row) out[prop] = row[column.name];
+    if (!(column.name in row)) continue;
+    const value = row[column.name];
+    out[prop] = column.columnType === "PgNumeric" && typeof value === "number" ? String(value) : value;
   }
   return out;
 }
 
-const RUN_SCOPED: BundleTableName[] = ["game_predictions", "score_distributions", "recommendations", "source_status"];
-const APPEND_ONLY: BundleTableName[] = ["eval_windows", "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "clv_picks"];
+const RUN_SCOPED: BundleTableName[] = [
+  "game_predictions", "score_distributions", "prop_projections", "prop_line_probs", "sim_samples", "recommendations", "source_status"
+];
+const APPEND_ONLY: BundleTableName[] = ["odds_snapshots", "eval_windows", "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "clv_picks"];
 const UPSERT: Array<[BundleTableName, PgTable, string[]]> = [
   ["teams", s.teams, ["teamId"]],
   ["games", s.games, ["gameId"]],
   ["venues", s.venues, ["venueId"]],
   ["markets", s.markets, ["marketId"]],
+  ["players", s.players, ["playerId"]],
   ["evidence_ledger", s.evidenceLedger, ["claimId"]]
 ];
 

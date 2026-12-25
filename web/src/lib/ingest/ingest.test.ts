@@ -7,10 +7,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../../db";
 import * as s from "../../db/schema";
 import { FIXTURE_BUNDLES, freshDb, hasDb } from "../../test/pg";
+import { ROW_SCHEMAS } from "../contracts/bundle";
 import { BundleRejected, ingestBundle, loadBundle } from "./ingest";
 
 const WEEKLY = join(FIXTURE_BUNDLES, "weekly-2026-w04");
 const BACKTEST = join(FIXTURE_BUNDLES, "backtest-nfl-games-v1");
+const SIMULATOR = join(FIXTURE_BUNDLES, "weekly-sim-2024-w15");
 
 /** Copy a bundle to a temp dir and let the caller edit it. */
 function variant(src: string, edit: (dir: string) => void): string {
@@ -21,7 +23,7 @@ function variant(src: string, edit: (dir: string) => void): string {
 }
 const editJson = (path: string, f: (x: any) => any) => writeFileSync(path, JSON.stringify(f(JSON.parse(readFileSync(path, "utf8")))));
 
-const COUNTED = ["teams", "games", "model_runs", "game_predictions", "recommendations", "source_status", "eval_windows",
+const COUNTED = ["players", "markets", "venues", "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots", "teams", "games", "model_runs", "game_predictions", "recommendations", "source_status", "eval_windows",
   "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "clv_picks", "evidence_ledger", "bundle_ingests"];
 
 describe.skipIf(!hasDb)("bundle ingest (Postgres)", () => {
@@ -112,5 +114,45 @@ describe.skipIf(!hasDb)("bundle ingest (Postgres)", () => {
     await expect(db.insert(s.recommendations).values({ ...base, recId: "t2", tier: "lean", stakePct: 0.01 })).rejects.toThrow();
     await expect(db.insert(s.recommendations).values({ ...base, recId: "t3", tier: "lean", stakePct: 0 })).resolves.toBeDefined();
     await db.execute(sql`delete from recommendations where rec_id = 't3'`);
+  });
+});
+
+describe.skipIf(!hasDb)("player props, prices and whole games (Postgres)", () => {
+  let db: Db;
+  let client: postgres.Sql;
+  const n = async (table: string) => Number((await client.unsafe(`select count(*)::int n from "${table}"`))[0]!.n);
+  const manifestSha = (dir: string, cycle: string) => editJson(join(dir, "manifest.json"), (m) => ({ ...m, cycle_id: cycle }));
+
+  beforeAll(async () => {
+    ({ db, client } = await freshDb());
+  });
+  afterAll(async () => {
+    await client?.end({ timeout: 5 });
+  });
+
+  it("stores every optional table of a simulator bundle, with its lines as numbers", async () => {
+    const bundle = loadBundle(SIMULATOR);
+    await ingestBundle(db, bundle);
+    for (const t of ["players", "markets", "venues", "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots"] as const) {
+      expect(await n(t), t).toBe(bundle.rows[t]!.length);
+      expect(bundle.rows[t]!.length, t).toBeGreaterThan(0);
+    }
+    const [q] = await db.select().from(s.oddsSnapshots).limit(1);
+    expect(Number(q!.line)).toBe(bundle.rows.odds_snapshots![0]!.line);
+    expect(q!.fetchId).toBeNull();
+  });
+
+  it("a second run that saw the same quotes adds its own chances and games, and no quote twice", async () => {
+    const quotes = await n("odds_snapshots");
+    const samples = await n("sim_samples");
+    const again = variant(SIMULATOR, (dir) => manifestSha(dir, "weekly-sim-2024-w15-again"));
+    await ingestBundle(db, loadBundle(again));
+    expect(await n("odds_snapshots")).toBe(quotes);
+    expect(await n("sim_samples")).toBe(2 * samples);
+  });
+
+  it("a bundle that tries to set a database key is rejected", () => {
+    const row = { ...(JSON.parse(readFileSync(join(SIMULATOR, "odds_snapshots.json"), "utf8")) as Record<string, unknown>[])[0]!, snapshot_id: 7 };
+    expect(ROW_SCHEMAS.odds_snapshots.safeParse(row).success).toBe(false);
   });
 });

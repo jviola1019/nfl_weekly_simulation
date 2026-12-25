@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DeskTabs } from "@/components/DeskTabs";
 import { Field, FieldKey } from "@/components/Field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, DataTable, Grid, Page, PageHeader, QUIET_BUTTON_CLASS, Section } from "@/components/ui";
@@ -41,6 +42,7 @@ export default async function DeskPage() {
           </form>
         }
       />
+      <DeskTabs current="/desk" />
 
       {run ? (
         <>

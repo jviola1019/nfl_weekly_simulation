@@ -4,6 +4,28 @@ All notable changes to the NFL Prediction Model are documented in this file.
 
 ## [Unreleased]
 
+### Desk: prices across books and whole simulated games (owner, 2026-12-25)
+
+- **The ask:** an odds system that shows the best bets and the best book, player props in every simulation, and better tabs and spacing.
+- **Added, behind sign-in:** `/desk/prices` (every book's price for a bet beside a fair one, the best of the books you tick, and what each book costs on average) and `/desk/sims` (400 whole simulated games per matchup, sortable by the home margin or any player's number, each opening as a box score). The desk has three tabs.
+- **Bundle schema 1.1.0:** five optional weekly tables (`players`, `prop_projections`, `prop_line_probs`, `sim_samples`, `odds_snapshots`). Older bundles still load. Migration `0003` adds `sim_samples` and a unique key on quotes, so a second run cannot store the same quote twice.
+- **R:** `R/box_scores.R` keeps the first 400 trials the props engine already draws. No draw, projection or price changes.
+- **Prices stay private:** they, and the books' own lines, are left out of a bundle whenever `CI` is set, because `weekly-sim.yml` uploads its bundle publicly. No public page changed.
+- **Still unvalidated:** no prop market has passed a pre-registered backtest. Both screens say so.
+- **Verified:**
+  - typecheck, lint and `next build` exit 0; unit and Postgres tests: 43 files, 291 passed, database suites required;
+  - Playwright on the fixtures: 133 passed, 0 failed (axe and sideways scroll on both new screens at 390, 768 and 1440 px, light and dark). The 60 offline-parity comparisons were skipped locally; CI runs them;
+  - `verify_repo_integrity.R`: 64 passed, 0 failed;
+  - testthat: 933 tests, 4,164 checks passed. 9 tests (7 in `test-date-resolver.R`, 1 in `test-playoffs.R`, 1 in `test-prop-keys.R`) fail on the machine used here, and the same 9 fail there on the unmodified code; this change adds none.
+- **Not done:** no real week has been run through it. See `docs/superpowers/specs/2026-12-25-desk-prices-and-sims-design.md`.
+
+### Web: drive strips and score fit, unwired, with their design (owner, 2026-12-25)
+
+- **The ask:** the owner wants the repository to look like his Christmas Day page.
+- **Added:** `web/src/lib/drive.ts` and `DriveStrip.tsx` (a pick drawn as a drive: quarters are downs, the end zone is its number), `web/src/lib/scoreFit.ts` (the match between shaded final scores and a list of bets), and `docs/superpowers/specs/2026-12-25-drives-and-score-fit-design.md`.
+- **No page imports them.** No dependency, schema or R file changed.
+- **Verified:** `npm test` 207 passed, 42 skipped (the Postgres suites, no test database); typecheck and lint exit 0. `next build` and Playwright were not run locally; CI runs both.
+
 ### Web: Next.js 16.4.6, zod 4.6.7 and vitest 4.1.12, for security advisories (owner, 2026-11-12)
 
 - **The ask:** "Make sure all packages, etc. are updated".

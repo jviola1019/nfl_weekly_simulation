@@ -9,12 +9,12 @@
  * identity is the sha256 of its manifest bytes; the manifest pins every file's
  * sha256, so the hash covers the whole bundle.
  */
-import { getTableColumns, type Table } from "drizzle-orm";
+import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import * as s from "../../db/schema";
 
-export const SCHEMA_VERSION = "1.0.0";
+export const SCHEMA_VERSION = "1.1.0"; // 1.1.0: optional player, prop, odds and sample tables
 export const SCHEMA_MAJOR = 1;
 
 /** Tables a bundle may carry, by file name, and the ingest order (FK-safe). */
@@ -23,8 +23,13 @@ export const BUNDLE_TABLES = {
   games: s.games,
   venues: s.venues,
   markets: s.markets,
+  players: s.players,
   game_predictions: s.gamePredictions,
   score_distributions: s.scoreDistributions,
+  prop_projections: s.propProjections,
+  prop_line_probs: s.propLineProbs,
+  sim_samples: s.simSamples,
+  odds_snapshots: s.oddsSnapshots,
   recommendations: s.recommendations,
   source_status: s.sourceStatus,
   eval_windows: s.evalWindows,
@@ -40,7 +45,7 @@ export type BundleTableName = keyof typeof BUNDLE_TABLES;
 
 /** Files each bundle kind must (and may) carry. */
 export const BUNDLE_KINDS = {
-  weekly: { required: ["teams", "games", "game_predictions", "source_status"], optional: ["venues", "markets", "score_distributions", "recommendations"] },
+  weekly: { required: ["teams", "games", "game_predictions", "source_status"], optional: ["venues", "markets", "players", "score_distributions", "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots", "recommendations"] },
   backtest: {
     required: ["teams", "games", "eval_windows", "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "evidence_ledger"],
     optional: ["clv_picks"]
@@ -55,6 +60,9 @@ export type BundleKind = keyof typeof BUNDLE_KINDS;
  * run_id is omitted: the ingest assigns it from the manifest, so R cannot forge it.
  */
 const ISO_UTC = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, "ISO-8601 UTC");
+
+/** Keys the database assigns: a bundle that carries one is rejected. */
+const DATABASE_KEYS: Record<string, ReadonlySet<string>> = { odds_snapshots: new Set(["snapshot_id", "fetch_id"]) };
 
 /** Domain rules the column types cannot express, by column name. */
 const PROBABILITY_COLUMNS = new Set([
@@ -73,12 +81,15 @@ export function rowSchema(table: Table) {
   const columns = getTableColumns(table);
   const shape: Record<string, z.ZodType> = {};
   for (const [prop, column] of Object.entries(columns)) {
-    if (column.name === "run_id") continue;
+    if (column.name === "run_id" || DATABASE_KEYS[getTableName(table)]?.has(column.name)) continue;
     let field = insert.shape[prop] as z.ZodType | undefined;
     if (!field) continue;
     const optional = !column.notNull || column.hasDefault;
     if (column.columnType === "PgTimestampString") {
       field = optional ? ISO_UTC.nullable().optional() : ISO_UTC;
+    } else if (column.columnType === "PgNumeric") {
+      // R writes a line as a JSON number; drizzle-zod would ask for a string
+      field = optional ? z.number().nullable().optional() : z.number();
     } else if (PROBABILITY_COLUMNS.has(column.name)) {
       const base = z.number().min(0).max(1);
       field = column.notNull ? base : base.nullable().optional();

@@ -238,6 +238,14 @@ erDiagram
     text kind PK
     jsonb bins
   }
+  sim_samples {
+    text run_id PK, FK
+    text game_id PK, FK
+    integer sim_no PK
+    integer home_score
+    integer away_score
+    jsonb stats
+  }
   source_fetches {
     bigserial fetch_id PK
     text source
@@ -295,6 +303,7 @@ erDiagram
   games ||--o{ prop_projections : "game_id"
   games ||--o{ recommendations : "game_id"
   games ||--o{ score_distributions : "game_id"
+  games ||--o{ sim_samples : "game_id"
   games ||--o{ td_events : "game_id"
   markets ||--o{ closing_lines : "market_id"
   markets ||--o{ odds_snapshots : "market_id"
@@ -307,6 +316,7 @@ erDiagram
   model_runs ||--o{ publish_pointers : "run_id"
   model_runs ||--o{ recommendations : "run_id"
   model_runs ||--o{ score_distributions : "run_id"
+  model_runs ||--o{ sim_samples : "run_id"
   model_runs ||--o{ source_status : "run_id"
   odds_snapshots ||--o{ closing_lines : "snapshot_id"
   odds_snapshots |o--o{ recommendations : "snapshot_id"
