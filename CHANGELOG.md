@@ -4,6 +4,13 @@ All notable changes to the NFL Prediction Model are documented in this file.
 
 ## [Unreleased]
 
+### Web: drive strips and score fit, unwired, with their design (owner, 2026-12-25)
+
+- **The ask:** the owner wants the repository to look like his Christmas Day page.
+- **Added:** `web/src/lib/drive.ts` and `DriveStrip.tsx` (a pick drawn as a drive: quarters are downs, the end zone is its number), `web/src/lib/scoreFit.ts` (the match between shaded final scores and a list of bets), and `docs/superpowers/specs/2026-12-25-drives-and-score-fit-design.md`.
+- **No page imports them.** No dependency, schema or R file changed.
+- **Verified:** `npm test` 207 passed, 42 skipped (the Postgres suites, no test database); typecheck and lint exit 0. `next build` and Playwright were not run locally; CI runs both.
+
 ### Web: Next.js 16.4.6, zod 4.6.7 and vitest 4.1.12, for security advisories (owner, 2026-11-12)
 
 - **The ask:** "Make sure all packages, etc. are updated".
