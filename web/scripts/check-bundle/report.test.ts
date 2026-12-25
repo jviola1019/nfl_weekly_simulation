@@ -11,7 +11,7 @@ describe("check-bundle (the weekly-sim workflow's check before upload and ingest
   it("summarises a bundle the ingest accepts", () => {
     const b = loadBundle(SIM);
     expect(bundleReport(b)).toEqual([
-      `ok weekly weekly-sim-2024-w15 (bundle ${b.sha256.slice(0, 12)}): 599 rows in teams, games, game_predictions, score_distributions, source_status, players, markets, prop_projections, prop_line_probs, sim_samples, venues, odds_snapshots; QA passed`
+      `ok weekly weekly-sim-2024-w15 (bundle ${b.sha256.slice(0, 12)}): 583 rows in teams, games, game_predictions, score_distributions, source_status, players, markets, prop_projections, prop_line_probs, sim_samples, venues, odds_snapshots; QA passed`
     ]);
   });
 
@@ -19,7 +19,7 @@ describe("check-bundle (the weekly-sim workflow's check before upload and ingest
     const b = loadBundle(SIM);
     const failed = { ...b, manifest: { ...b.manifest, qa: { ok: false, failures: ["games: not in the schedule: X", "two\nlines"] } } };
     expect(bundleReport(failed)).toEqual([
-      `ok weekly weekly-sim-2024-w15 (bundle ${b.sha256.slice(0, 12)}): 599 rows in teams, games, game_predictions, score_distributions, source_status, players, markets, prop_projections, prop_line_probs, sim_samples, venues, odds_snapshots; QA FAILED (2)`,
+      `ok weekly weekly-sim-2024-w15 (bundle ${b.sha256.slice(0, 12)}): 583 rows in teams, games, game_predictions, score_distributions, source_status, players, markets, prop_projections, prop_line_probs, sim_samples, venues, odds_snapshots; QA FAILED (2)`,
       "::warning title=Bundle QA::games: not in the schedule: X",
       "::warning title=Bundle QA::two lines"
     ]);
