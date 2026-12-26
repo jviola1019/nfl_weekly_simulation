@@ -375,6 +375,7 @@ USE_SNAP_WEIGHTED_INJURIES <- FALSE  # Must be FALSE
 - `R/correlated_props.R` - Gaussian copula player props (v2.9.0)
 - `R/bundle_writer.R` - R side of the R -> web data contract (validates against `contracts/schema/`)
 - `R/sim_bundle.R` - the simulator's weekly bundle, written by `run_week.R` (replaced the HTML report at A8)
+- `R/play_pool.R`, `R/play_engine.R`, `R/play_players.R` - the play engine: games drawn one real snap at a time, and who had the ball. Research only: it failed `nfl_play_realism_v1` on 2023 and 2022, so nothing in `run_week.R` or `web/` may use it (`backtest/play/`, `reports/2026-12-25/play-realism-v1/RETRY.md`)
 - `R/mu_terms.R` - explicit mean composition: the term table and `compose_mu()` (M22)
 - `R/schedule_context.R` - neutral sites, home-field points and rest days (M24, M23)
 - `R/run_config.R` - `run_week.R`'s arguments and the auto-resolved week (with `R/date_resolver.R`)
