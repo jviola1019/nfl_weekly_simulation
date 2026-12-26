@@ -4,9 +4,9 @@ import { DataUnavailable } from "@/components/DataUnavailable";
 import { Field, FieldKey, gapText } from "@/components/Field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ScoreDistributionChart } from "@/components/charts/ScoreDistributionChart";
-import { Breadcrumb, Card, ContextList, Grid, Page, Section, Term } from "@/components/ui";
+import { Breadcrumb, Card, ContextList, Grid, Page, QUIET_BUTTON_CLASS, Section, Term } from "@/components/ui";
 import { runContext } from "@/lib/context";
-import { candidateLines, gameDistributions, publicGame, publicGates, runCandidates } from "@/lib/data/queries";
+import { candidateLines, gameDistributions, keptGames, publicGame, publicGates, runCandidates } from "@/lib/data/queries";
 import { parseBins } from "@/lib/parseBins";
 import { kickoff, pct } from "@/lib/format";
 import { candidateLabel, fieldLineShortNote, publicFieldLine } from "@/lib/policy";
@@ -69,7 +69,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
   if (!run || !game) notFound();
   const line = publicFieldLine(gates, await runCandidates(run.runId));
   const label = line ? candidateLabel(line.candidate) : "Model";
-  const [lines, dist] = await Promise.all([line ? candidateLines(run.runId, [line.candidate], [id]) : Promise.resolve([]), gameDistributions(run.runId, id)]);
+  const [lines, dist, kept] = await Promise.all([line ? candidateLines(run.runId, [line.candidate], [id]) : Promise.resolve([]), gameDistributions(run.runId, id), keptGames(run.runId, id)]);
   const pm = game.pMarket;
   const pmod = lines[0]?.p ?? null;
   const hasDist = dist.margin !== null || dist.total !== null;
@@ -193,6 +193,17 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
           </DataUnavailable>
         )}
       </Section>
+
+      {kept.games ? (
+        <Section id="games" title="Simulated games, play by play">
+          <Card className="flex flex-col items-start gap-control">
+            <p className="max-w-measure text-ink-2">
+              Watch {kept.games} whole simulated games snap by snap, with quarter scores, touchdown scorers and the chance to win from any score and time.
+            </p>
+            <Link href={`/games/${game.gameId}/sim`} className={QUIET_BUTTON_CLASS}>Open the simulated games</Link>
+          </Card>
+        </Section>
+      ) : null}
 
       <Section id="moves" title="Line movement">
         <DataUnavailable title="One market snapshot">

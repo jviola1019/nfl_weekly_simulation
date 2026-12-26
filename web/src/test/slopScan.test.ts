@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 
 const SRC = join(import.meta.dirname, "..");
 const TOKENS_FILE = join(SRC, "app", "globals.css");
+/** The one file that may import three.js: the 3D replay of a simulated game. Decorative 3D stays banned. */
+const THREE_FILE = join(SRC, "components", "replay", "stadium", "stadium.ts");
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -33,7 +35,7 @@ const RULES: Rule[] = [
   { id: "coral", pattern: /#(d97757|cc785c|da7756|e07a5f)\b/i, why: "no Claude-coral accent (audit U10)" },
   { id: "tailwind-palette", pattern: /\b(text|bg|border|fill|stroke|ring|from|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/, why: "colour comes from the design tokens" },
   { id: "raw-hex", pattern: /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?![0-9a-z-])/i, why: "hex colours live only in globals.css tokens", allow: (f) => f === TOKENS_FILE },
-  { id: "particles", pattern: /from\s+["'](three|tsparticles|@tsparticles\/[\w-]+|canvas-confetti)["']|particles\.js/, why: "no particles or WebGL (audit U5)" },
+  { id: "particles", pattern: /from\s+["'](three|tsparticles|@tsparticles\/[\w-]+|canvas-confetti)["']|particles\.js/, why: "no particles or WebGL (audit U5), except the replay a reader opens (owner, 2026-12-25)", allow: (f) => f === THREE_FILE },
   { id: "hype", pattern: /\b(lock of the (week|day)|guaranteed|can'?t lose|sure thing|unlock|supercharge|revolutionary|cutting-edge|game-?changer|AI-powered|seamless)\b/i, why: "no hype copy; this is an unvalidated research model" },
   { id: "emoji", pattern: /\p{Extended_Pictographic}/u, why: "no emoji in UI copy; status uses an icon and a label" }
 ];

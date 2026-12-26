@@ -4,6 +4,16 @@ All notable changes to the NFL Prediction Model are documented in this file.
 
 ## [Unreleased]
 
+### Web: simulated games and their 3D replay, off by default, from an engine that failed its tests (owner, 2026-12-26)
+
+- **The ask:** "Ship and use all aspects", after the play engine had failed. The owner chose to have the screens in the repository anyway. They stay switched off, and each says what the tests found.
+- **Added:** `/games/[id]/sim`: a simulated game to step through on a flat field or in 3D, every play in words, the chance from any score and time, quarters and halves, who scores first, and how possessions end. Bundle tables `sim_games` and `play_summaries` (migration `0004`), written by `R/play_week.R` and `R/play_bundle.R`.
+- **Off:** `RUN_PLAY_ENGINE <- FALSE` in `config.R` is new and no run turns it on, so no game page links to these screens until the owner does. This reverses "no replay, quarter line, scorer chance or live chance from this engine reaches a page" below only when it is switched on.
+- **On the page, before anything simulated:** the engine passed 42 of 44 checks on 2023 and on 2022 and so failed; the scorer chances passed 13 of 15 on 2024 and so failed. No price, pick or stake is shown.
+- **3D:** `three` 0.170.0 (MIT, exact version) is a new dependency, imported by one file and loaded only when a reader presses "Watch in 3D". The player, ball and stadium were modelled in Blender for this project (`web/public/replay/models.bin`, 462 KB). The line, the yards and the result are the simulation's; where each player runs is illustration, and the page says so. Readers who ask for less motion are not offered it.
+- **Verified here:** typecheck, lint and `next build` exit 0; 48 files, 325 web tests passed with Postgres; 15 browser tests passed, including axe, sideways scroll at 390, 768 and 1440 px in both themes, and the 3D view in software rendering.
+- **Not done:** no real week has been run through it, and it has not been measured on a phone.
+
 ### Desk: prices across books and whole simulated games (owner, 2026-12-25)
 
 - **The ask:** an odds system that shows the best bets and the best book, player props in every simulation, and better tabs and spacing.

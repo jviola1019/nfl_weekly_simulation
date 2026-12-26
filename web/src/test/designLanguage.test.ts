@@ -41,6 +41,7 @@ describe("design language", () => {
       "desk/sims/page.tsx",
       "evidence/page.tsx",
       "games/[id]/page.tsx",
+      "games/[id]/sim/page.tsx",
       "login/page.tsx",
       "methodology/page.tsx",
       "not-found.tsx",

@@ -4,13 +4,15 @@
  * queries.test.ts and e2e/public-no-stakes.spec.ts). Desk functions are separate and
  * are called only after requireUser().
  */
-import { and, asc, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { getDb } from "../../db";
 import * as s from "../../db/schema";
 import { assembleProps, type PropMarket } from "../deskProps";
+import { parseSummary } from "../playSummary";
 import { deskCandidate, type GateRow } from "../policy";
+import { parsePlays } from "../parsePlays";
 import type { SimSample } from "../simSamples";
 
 /*
@@ -227,6 +229,36 @@ export async function deskSamples(runId: string, gameId: string): Promise<SimSam
     .where(and(eq(s.simSamples.runId, runId), eq(s.simSamples.gameId, gameId)))
     .orderBy(asc(s.simSamples.simNo));
   return rows.map((r) => ({ ...r, stats: r.stats as SimSample["stats"] }));
+}
+
+/** The simulated games a run kept for one matchup: every score, and one game's plays. Public: no price, pick or stake is read. */
+export async function simulatedGames(runId: string, gameId: string, simNo: number | null) {
+  const db = getDb();
+  const mine = and(eq(s.simGames.runId, runId), eq(s.simGames.gameId, gameId));
+  const [list, summary] = await Promise.all([
+    db.select({ simNo: s.simGames.simNo, awayScore: s.simGames.awayScore, homeScore: s.simGames.homeScore }).from(s.simGames).where(mine).orderBy(asc(s.simGames.simNo)),
+    db.select({ summary: s.playSummaries.summary, nSims: s.playSummaries.nSims }).from(s.playSummaries).where(and(eq(s.playSummaries.runId, runId), eq(s.playSummaries.gameId, gameId)))
+  ]);
+  const chosen = list.find((g) => g.simNo === simNo) ?? list[0] ?? null;
+  const [row] = chosen ? await db.select({ plays: s.simGames.plays }).from(s.simGames).where(and(mine, eq(s.simGames.simNo, chosen.simNo))) : [];
+  return { list, chosen, plays: row ? parsePlays(row.plays) : null, summary: summary[0] ? parseSummary(summary[0].summary) : null };
+}
+
+/** How many whole games a run kept for one matchup, and whether its box scores came from those plays. */
+export async function keptGames(runId: string, gameId: string): Promise<{ games: number; boxes: boolean }> {
+  const db = getDb();
+  const [games, summary] = await Promise.all([
+    db.select({ n: count() }).from(s.simGames).where(and(eq(s.simGames.runId, runId), eq(s.simGames.gameId, gameId))),
+    db.select({ summary: s.playSummaries.summary }).from(s.playSummaries).where(and(eq(s.playSummaries.runId, runId), eq(s.playSummaries.gameId, gameId)))
+  ]);
+  return { games: games[0]?.n ?? 0, boxes: summary[0] ? Boolean(parseSummary(summary[0].summary)?.scorers) : false };
+}
+
+/** Player names by id, for the players a page mentions. */
+export async function playerNames(ids: readonly string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {};
+  const rows = await getDb().select({ id: s.players.playerId, name: s.players.fullName }).from(s.players).where(inArray(s.players.playerId, [...new Set(ids)]));
+  return Object.fromEntries(rows.map((r) => [r.id, r.name]));
 }
 
 function aliasTeams(name: string) {

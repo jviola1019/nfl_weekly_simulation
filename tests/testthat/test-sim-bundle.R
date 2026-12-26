@@ -278,7 +278,7 @@ test_that("the committed web fixture holds exactly what scripts/write_sim_fixtur
   m <- withr::with_dir(.test_project_root, env$sf_write(out))
   expect_true(m$qa$ok)
   for (f in c("teams", "games", "game_predictions", "score_distributions", "source_status", "players", "markets", "venues",
-              "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots")) {
+              "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots", "sim_games", "play_summaries")) {
     expect_equal(jsonlite::read_json(file.path(m$dir, paste0(f, ".json"))),
                  jsonlite::read_json(file.path(committed, paste0(f, ".json"))), tolerance = 1e-12, info = f)
   }

@@ -1,5 +1,5 @@
 {
-  "$comment": "generated; schema_version 1.1.0",
+  "$comment": "generated; schema_version 1.2.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

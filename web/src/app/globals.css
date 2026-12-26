@@ -87,6 +87,19 @@
   --field-actual: #d9577f;
   --field-outline: rgba(3, 12, 7, 0.6);
   --field-ink: #06110c;
+  /* The 3D replay's materials (components/replay/stadium): a night game, the same in both themes */
+  --replay-sky: #0c1a24;
+  --replay-ground: #1b2b22;
+  --replay-paint: #f3f7f4;
+  --replay-stand: #6d7a74;
+  --replay-wall: #26312c;
+  --replay-roof: #aeb8b3;
+  --replay-rail: #d8dedb;
+  --replay-post: #ffd23d;
+  --replay-pylon: #ff6a13;
+  --replay-cloth: #f0f2ee;
+  --replay-gear: #1a201d;
+  --replay-ball: #7d4322;
   --team-default: #3a4a42;
   --team-default-2: #8a9a92;
   --team-default-ink: #ffffff;
@@ -359,4 +372,16 @@ body {
   main { padding: 0; max-width: none; }
   figure, article, tr, .rounded-card { break-inside: avoid; }
   [data-section-title] { break-after: avoid; }
+}
+
+/* The replay's ball travels from the snap to where the play ended; readers who ask for less motion see it already there */
+@media (prefers-reduced-motion: no-preference) {
+  .replay-ball {
+    animation: replay-ball 600ms ease-out;
+  }
+  @keyframes replay-ball {
+    from {
+      transform: translateX(var(--from));
+    }
+  }
 }

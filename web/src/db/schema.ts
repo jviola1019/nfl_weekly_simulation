@@ -266,6 +266,33 @@ export const simSamples = pgTable(
   (t) => [primaryKey({ columns: [t.runId, t.gameId, t.simNo] })]
 );
 
+/** A few whole simulated games, snap by snap, for the replay (R/play_bundle.R). Not a price or a pick. */
+export const simGames = pgTable(
+  "sim_games",
+  {
+    runId: text("run_id").notNull().references(() => modelRuns.runId, { onDelete: "cascade" }),
+    gameId: text("game_id").notNull().references(() => games.gameId),
+    simNo: integer("sim_no").notNull(),
+    homeScore: integer("home_score").notNull(),
+    awayScore: integer("away_score").notNull(),
+    plays: jsonb("plays").notNull() // rows of web/src/lib/simGames.ts PLAY_ROW
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.gameId, t.simNo] })]
+);
+
+/** What all of a matchup's simulated plays add up to: quarters, scorers, drives, chances from any score and time. */
+export const playSummaries = pgTable(
+  "play_summaries",
+  {
+    runId: text("run_id").notNull().references(() => modelRuns.runId, { onDelete: "cascade" }),
+    gameId: text("game_id").notNull().references(() => games.gameId),
+    engine: text("engine").notNull(),
+    nSims: integer("n_sims").notNull(),
+    summary: jsonb("summary").notNull() // web/src/lib/playSummary.ts
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.gameId] })]
+);
+
 // rec_id is unique within a run, not globally: every re-run of a week (Wed/Sat/Sun,
 // or a re-publish after a QA failure) carries the same rec_ids under a new run_id.
 export const recommendations = pgTable(

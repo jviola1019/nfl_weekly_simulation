@@ -212,7 +212,7 @@ write_sim_bundle <- function(final, sims, schedule, quality, season, week, seed,
                                                 format(now, "%Y%m%dT%H%M%SZ", tz = "UTC")),
                              teams_csv = file.path("data", "reference", "teams.csv"),
                              contracts_dir = file.path("contracts", "schema"), renv_lock = "renv.lock",
-                             shrinkage = SHRINKAGE, props = NULL,
+                             shrinkage = SHRINKAGE, props = NULL, plays = NULL,
                              include_quotes = bs_quotes_allowed()) {
   built <- build_sim_bundle_tables(final, sims, schedule, quality, teams_csv = teams_csv, now = now,
                                    shrinkage = shrinkage)
@@ -222,6 +222,18 @@ write_sim_bundle <- function(final, sims, schedule, quality, season, week, seed,
                       error = function(e) structure(list(), qa = paste("player props:", conditionMessage(e))))
     built$tables <- c(built$tables, extra)
     built$qa <- c(built$qa, attr(extra, "qa"))
+  }
+  # Simulated plays are extra too (R/play_bundle.R). `plays` is list(matchups =, names =)
+  if (length(plays$matchups)) {
+    extra <- tryCatch(pb_tables(plays$matchups[names(plays$matchups) %in% as.character(final$game_id)], plays$names, built$tables),
+                      error = function(e) structure(list(), qa = paste("simulated plays:", conditionMessage(e))))
+    built$tables[names(extra)] <- extra
+    built$qa <- c(built$qa, attr(extra, "qa"))
+  }
+  # A missing download leaves the pages without simulated games, so it is a source status and not a QA failure
+  if (!is.null(plays$status)) {
+    built$tables$source_status <- rbind(built$tables$source_status, data.frame(
+      source = "simulated_plays", status = plays$status, last_success_utc = if (plays$status == "failed") NA_character_ else bw_utc(now), detail = plays$detail, stringsAsFactors = FALSE))
   }
   # provenance is part of the contract; a run outside a git checkout must not look clean
   if (length(git$code_git_sha) != 1 || is.na(git$code_git_sha) || !nzchar(git$code_git_sha)) {

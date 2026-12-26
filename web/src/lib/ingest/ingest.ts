@@ -97,7 +97,7 @@ function toProps(table: Table, row: Record<string, unknown>, extra: Record<strin
 }
 
 const RUN_SCOPED: BundleTableName[] = [
-  "game_predictions", "score_distributions", "prop_projections", "prop_line_probs", "sim_samples", "recommendations", "source_status"
+  "game_predictions", "score_distributions", "prop_projections", "prop_line_probs", "sim_samples", "sim_games", "play_summaries", "recommendations", "source_status"
 ];
 const APPEND_ONLY: BundleTableName[] = ["odds_snapshots", "eval_windows", "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "clv_picks"];
 const UPSERT: Array<[BundleTableName, PgTable, string[]]> = [

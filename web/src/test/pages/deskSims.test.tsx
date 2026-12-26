@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+const kept = vi.hoisted(() => ({ games: 0, boxes: false }));
 vi.mock("@/lib/auth/requireUser", () => ({ requireUser: async () => ({ email: "desk@example.test" }) }));
 vi.mock("@/lib/data/queries", () => ({
   publicSlate: async () => ({
@@ -13,6 +14,7 @@ vi.mock("@/lib/data/queries", () => ({
   deskProps: async () => [
     { gameId: "g1", playerId: "p1", fullName: "A One", position: "WR", teamId: "SEA", marketId: "receiving_yards", line: 39.5, projected: 41, chanceOver: 0.52, prices: [], unpriced: 0, capturedAt: null }
   ],
+  keptGames: async () => ({ ...kept }),
   deskSamples: async () => [
     { simNo: 1, homeScore: 20, awayScore: 17, stats: { p1: { receiving_yards: 40 } } },
     { simNo: 2, homeScore: 10, awayScore: 24, stats: { p1: { receiving_yards: 12 } } },
@@ -43,6 +45,17 @@ describe("the desk's simulations", () => {
     expect(html).toContain("1 of 1 player lines went over");
     expect(html.match(/data-over="true"[^>]*x=/g)).toHaveLength(2);
     expect(html).toContain("over 39.5");
+  });
+
+  it("says whether teammates' numbers add up, by where the box score came from", async () => {
+    expect(await render()).toContain("need not add up to its passing yards");
+    expect(await render()).not.toContain("/games/g1/sim");
+    Object.assign(kept, { games: 24, boxes: true });
+    const html = await render();
+    expect(html).toContain("Every number comes from the same simulated plays");
+    expect(html).not.toContain("need not add up");
+    expect(html).toContain('href="/games/g1/sim"');
+    Object.assign(kept, { games: 0, boxes: false });
   });
 
   it("steps along the wall, and has no previous game at its start", async () => {

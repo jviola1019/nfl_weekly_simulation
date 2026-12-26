@@ -1,13 +1,13 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "bundle_kind": "weekly",
   "cycle_id": "weekly-sim-2024-w15",
   "season": 2024,
   "week": 15,
   "model_label": "Game simulator C3 (unvalidated)",
-  "generated_utc": "2026-12-25T22:38:01Z",
+  "generated_utc": "2026-12-26T05:29:51Z",
   "data_asof_utc": "2026-10-03T12:00:00Z",
-  "code_git_sha": "914a28ef872b00effe63ad116d45c7db51cdb61f",
+  "code_git_sha": "4b40800178a38b92977000e62dacd24d2e7dbaab",
   "code_dirty": false,
   "config_hash": "e886739b3883f44ec81d81d95572fb515c06550e33b5e8f7ee4640ca475ced0f",
   "config": {
@@ -72,7 +72,7 @@
     },
     {
       "name": "sim_samples.json",
-      "sha256": "43a3111545cf62826c71219f070dc8af164704c63d1fce15d07e2bd95b542b3e",
+      "sha256": "1f47a594aa9101327ba73bd9c4b694eb71d9a4838a605cb1f33b3ec543a24f05",
       "rows": 240
     },
     {
@@ -84,6 +84,16 @@
       "name": "odds_snapshots.json",
       "sha256": "d2c62afc8c80886ec7fe36215ee37d94ba24e0ab02de6f4d454c7ed2383f42ae",
       "rows": 176
+    },
+    {
+      "name": "sim_games.json",
+      "sha256": "dfb34e6d6130a336edd383acec4077f2fc7df7d69f3f7219a0cc2bb24b494b4a",
+      "rows": 8
+    },
+    {
+      "name": "play_summaries.json",
+      "sha256": "692a6bedbf9008315c8e605757256e1a20a30ba825287aeaed65ecaf586e6579",
+      "rows": 2
     }
   ],
   "qa": {

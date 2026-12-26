@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Card, chipClass, DataTable, Grid, INPUT_CLASS, Page, PageHeader, QUIET_BUTTON_CLASS, Section } from "@/components/ui";
 import { requireUser } from "@/lib/auth/requireUser";
 import { noRunContext, runContext } from "@/lib/context";
-import { deskProps, deskSamples, publicSlate } from "@/lib/data/queries";
+import { deskProps, deskSamples, keptGames, publicSlate } from "@/lib/data/queries";
 import { marketLabel } from "@/lib/deskProps";
 import { pct } from "@/lib/format";
 import { type BoxCell, boxScore, neighbours, type SamplePlayer, type SampleStat, shareOver, sortSamples } from "@/lib/simSamples";
@@ -45,7 +45,9 @@ export default async function SimsPage({ searchParams }: { searchParams: Promise
   const markets = run ? await deskProps(run.runId) : [];
   const playable = games.filter((g) => markets.some((m) => m.gameId === g.gameId));
   const game = playable.find((g) => g.gameId === one("game")) ?? playable[0] ?? null;
-  const samples = run && game ? await deskSamples(run.runId, game.gameId) : [];
+  const [samples, kept] = run && game
+    ? await Promise.all([deskSamples(run.runId, game.gameId), keptGames(run.runId, game.gameId)])
+    : [[], { games: 0, boxes: false }];
   const own = markets.filter((m) => m.gameId === game?.gameId);
 
   const players = new Map<string, SamplePlayer>();
@@ -135,7 +137,8 @@ export default async function SimsPage({ searchParams }: { searchParams: Promise
 
               <Section id="game" title={<span data-desk="score">{`${game.awayName} ${picked.awayScore}, ${game.homeName} ${picked.homeScore}`}</span>}>
                 <p className="num max-w-measure text-sm text-muted">
-                  {`Simulation ${picked.simNo}. ${box.overs} of ${box.lines} player lines went over. Numbers in blue are over. Each player is drawn with the game's total and not with his teammates, so a team's receiving yards need not add up to its passing yards.`}
+                  {`Simulation ${picked.simNo}. ${box.overs} of ${box.lines} player lines went over. Numbers in blue are over. ${kept.boxes ? "Every number comes from the same simulated plays. Players without a projection are not listed." : "Each player is drawn with the game's total and not with his teammates, so a team's receiving yards need not add up to its passing yards."}`}
+                  {kept.games ? <>{" "}<Link href={`/games/${game.gameId}/sim`}>Watch whole games play by play</Link>.</> : null}
                 </p>
                 <Grid kind="fields">
                   {[{ id: game.awayTeamId, name: game.awayName }, { id: game.homeTeamId, name: game.homeName }].map((team) => (
