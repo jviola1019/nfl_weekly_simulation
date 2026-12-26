@@ -5,6 +5,7 @@ import {
 } from "three";
 import type { Models, PlayerModel, StadiumModel } from "./models";
 import { type Motion, steady } from "./motion";
+import { createPace } from "./pace";
 import { block, carry, ease, kick, lerp, mix, type Pose, reach, run, sink, stance, type Stance, tackle, throwing } from "./pose";
 
 /**
@@ -462,21 +463,19 @@ export function createStadium({ canvas, models, palette, away, home, onEnd, font
     renderer.render(scene, camera);
   }
 
-  // A phone that cannot keep up gets fewer pixels and a smaller shadow, once
-  let measured = 0;
-  let slow = 0;
+  // A phone that cannot keep up gets fewer pixels and a smaller shadow, then no shadow
+  const pace = createPace();
   function watch(ms: number) {
-    if (measured >= 45 || ms > 200) return;
-    measured++;
-    slow += ms;
-    if (measured === 45 && slow / 45 > 27) {
-      pixels = Math.min(pixels, 1.25);
-      renderer.setPixelRatio(pixels);
-      width = 0;
+    const less = pace(ms);
+    if (!less) return;
+    pixels = Math.min(pixels, less === 1 ? 1.25 : 1);
+    renderer.setPixelRatio(pixels);
+    width = 0;                        // the next frame sizes the canvas again
+    if (less === 1) {
       sun.shadow.mapSize.setScalar(512);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
-    }
+    } else sun.castShadow = false;
   }
 
   function step(t: number) {
