@@ -136,3 +136,58 @@ test_that("the ranked probability score and the classifier behave", {
   b$yards <- b$yards + 25
   expect_gt(pg_classifier(a, b, 5L, 1L), 0.7)
 })
+
+# --- version 2: what the failed 2023 test taught -------------------------------------------------
+
+test_that("the response to strength is learned: an outcome that ignores team quality gets none", {
+  set.seed(8)
+  n <- 40000L
+  games <- data.frame(game_id = sprintf("g%03d", 1:200), spread_line = rnorm(200, 0, 6), total_line = rnorm(200, 45, 4))
+  p <- fake_pool(n)
+  p$game_id <- rep(games$game_id, length.out = n); p$home <- "HH"; p$away <- "AA"
+  g <- games[match(p$game_id, games$game_id), ]
+  points <- (g$total_line + ifelse(p$off == "HH", 1, -1) * g$spread_line) / 2
+  p$cls <- "pass"; p$sack <- FALSE; p$kind <- 0L; p$el <- 6
+  good <- runif(n) < plogis((points - 22.5) / 8)
+  lost <- runif(n) < 0.05                                      # turnovers have nothing to do with the team
+  p$epa <- ifelse(lost, -4, ifelse(good, 1, -0.6)); p$kind[lost] <- 5L
+  r <- pe_response(p, games)
+  mean_of <- function(x) mean(r[p$usable & x])
+  expect_gt(mean_of(good & !lost) - mean_of(!good & !lost), 1)
+  expect_lt(abs(mean_of(lost) - mean_of(!lost)), 0.35)
+  # without lines the capped expected points stand in, as in version 1
+  expect_equal(range(pe_response(p, NULL)), c(-4, 1))
+  expect_error(pe_response(p, games[1:10, ]), "no closing line")
+})
+
+test_that("teams expected to score more also snap sooner, when the pool says so", {
+  set.seed(9)
+  n <- 40000L
+  games <- data.frame(game_id = sprintf("g%03d", 1:200), spread_line = 0, total_line = rnorm(200, 45, 4))
+  p <- fake_pool(n)
+  p$game_id <- rep(games$game_id, length.out = n); p$home <- "HH"; p$away <- "AA"
+  g <- games[match(p$game_id, games$game_id), ]
+  p$cls <- "run"; p$sack <- FALSE; p$kind <- 0L; p$epa <- rnorm(n); p$half <- 1L; p$clock <- 1000; p$lead <- 0L
+  p$el <- pmax(16, 36 - (g$total_line - 45) + rnorm(n, 0, 5))
+  r <- pe_response(p, games)
+  expect_gt(mean(r[p$usable & p$el < 32]), mean(r[p$usable & p$el > 40]))
+})
+
+test_that("late in a game a field goal that cannot help is never drawn for a team that needs a touchdown", {
+  at <- function(lead, clock) pe_keys(2L, clock, 4L, 5L, 20L, lead, 2L, 2L)
+  for (clock in c(250, 90, 30)) {
+    helps <- at(-10L, clock); useless <- at(-14L, clock)
+    expect_false(any(helps == useless), info = paste("down 10 and down 14 with", clock))
+    expect_false(any(at(-2L, clock) == at(-6L, clock)), info = paste("down 2 and down 6 with", clock))
+    expect_false(any(at(-2L, clock) == at(5L, clock)), info = paste("down 2 and up 5 with", clock))
+  }
+})
+
+test_that("a snap that left time on its own clock does not end the half here", {
+  tab <- pe_tables(fake_pool(), fake_kicks, fake_tries)
+  tab$p$el[] <- pmin(tab$p$clock - 2, 30)                      # every real snap left two seconds or more
+  tab$p$kind[tab$p$kind == 9L] <- 0L
+  set.seed(2)
+  z <- pe_run(tab, 0, rep(1L, 300), rep(1L, 300))$snaps
+  expect_false(any(z$kind == 9L & z$clock > 8 & z$cls %in% c("run", "pass")))
+})

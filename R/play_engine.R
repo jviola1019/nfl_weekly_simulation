@@ -6,8 +6,8 @@
 #          fast enough and no compiler or package is needed.
 #
 # One number per team sets its strength: how much more often its good runs and passes are
-# drawn than its bad ones. It never changes a play, the run-pass choice, or a fourth-down
-# decision. The existing game model still sets the win chance, spread and total; games are
+# drawn than its bad ones, by a response learned from real games (pe_response). It never
+# changes a play, the run-pass choice, or a fourth-down decision. The existing game model still sets the win chance, spread and total; games are
 # weighted to it (pe_weights), never edited.
 #
 # Realism test: reports/2026-12-25/play-realism-v1/PROTOCOL.md
@@ -16,6 +16,9 @@
 PE_MIN_CELL <- 25       # a cell with fewer real snaps hands over to the next, coarser level
 PE_LEVELS <- 8L
 PE_EPA_CAP <- 4         # one freak play must not own a cell
+PE_RESPONSE_EPA <- c(-1.2, -0.4, 0.1, 0.4, 1.5)   # where the response bins of a run or pass begin
+PE_CLOCK_RUNS <- 15     # seconds between snaps above which the clock kept running
+PE_HALF_SLACK <- 3      # a snap that ended a half in the pool ends it here with at most this much more on the clock
 PE_MAX_STEPS <- 420L    # snaps and kickoffs in one game; the longest real game is well under this
 PE_SNAP_SECONDS <- 7     # how long the ball is in play on one snap
 PE_CLOSE <- 3L          # a drawn snap this near the needed spot keeps its real first down or touchdown
@@ -29,16 +32,16 @@ PE_YL_HURRY <- c(1, 4, 8, 13, 21, 31, 39, 46, 56, 71)   # late: end zone, sure k
 PE_DIST <- c(1:10, 11, 13, 16, 21)
 PE_DIST_WIDE <- c(1, 2, 3, 4, 6, 8, 11, 16)
 PE_DIST_4TH <- c(1, 2, 3, 5, 7, 11)
-PE_LEAD <- c(-16, -8, -3, 0, 1, 4, 9, 17)
+PE_LEAD <- c(-16, -11, -8, -3, 0, 1, 4, 9, 17)   # down 9 to 11 a field goal leaves one score; down 12 to 16 it does not
 
 #' The cell of a state at every level, finest first; one column per level.
 #' The last two minutes of a half read the clock closely; the rest of the game reads the field closely.
 pe_keys <- function(half, clock, dn, dist, yl, lead, to_off, to_def) {
   fourth <- dn == 4L
   l9 <- pe_cut(lead, PE_LEAD)
-  l6 <- pe_cut(lead, c(-8, 0, 1, 9, 17))
+  l6 <- pe_cut(lead, c(-11, -8, 0, 1, 9, 17))
   l3 <- pe_cut(lead, c(0, 1))
-  l7 <- pe_cut(lead, c(-16, -8, -3, 0, 1, 9))
+  l7 <- pe_cut(lead, c(-16, -11, -8, -3, 0, 1, 9))
   yf <- pe_cut(yl, PE_YL)
   yw <- pe_cut(yl, PE_YL_WIDE)
   yz <- pe_cut(yl, PE_YL_ZONE)
@@ -46,6 +49,7 @@ pe_keys <- function(half, clock, dn, dist, yl, lead, to_off, to_def) {
   df <- ifelse(fourth, pe_cut(dist, PE_DIST_4TH), pe_cut(dist, PE_DIST))
   dw <- ifelse(fourth, df, pe_cut(dist, PE_DIST_WIDE))
   d3 <- pe_cut(dist, c(4, 11))
+  d4 <- pe_cut(dist, c(2, 4, 7))
   goal <- as.integer(dist >= yl)
   key <- function(...) {
     v <- list(...)
@@ -57,50 +61,93 @@ pe_keys <- function(half, clock, dn, dist, yl, lead, to_off, to_def) {
   part <- ifelse(half == 1L, as.integer(clock <= 900), ifelse(half == 2L & clock > 900, 2L, ifelse(clock > 300, 3L, 4L)))
   p3 <- ifelse(part <= 2L, 1L, part)
   # On fourth down what matters most is whether the team must score, and how soon
-  need <- ifelse(p3 == 1L, 0L, ifelse(lead < -8, 1L, ifelse(lead < -3, 2L, ifelse(lead < 0, 3L, ifelse(lead == 0, 4L, 5L)))))
+  need <- ifelse(p3 == 1L, 0L, ifelse(lead < -11, 6L, ifelse(lead < -8, 1L, ifelse(lead < -3, 2L, ifelse(lead < 0, 3L, ifelse(lead == 0, 4L, 5L))))))
+  # and whether a field goal helps: 1 yes (tied, down 1 to 3, down 9 to 11), 2 no (it takes a touchdown), 3 ahead
+  helps <- c(0L, 1L, 2L, 1L, 1L, 3L, 2L)[need + 1L]
+  # In the last five minutes every play answers to the exact kind of lead, so that is the last thing to give up
+  end <- p3 == 4L
+  l6 <- ifelse(end, l7, l6)
+  l3 <- ifelse(end, l7, l3)
+  spot <- pe_cut(yl, c(13, 39, 56))
   pick <- function(a, b) ifelse(fourth, a, b)
   usual <- cbind(
-    key(dn, 5, df, 16, yf, 27, l9, 9, part, 5),
-    key(dn, 5, df, 16, pick(yf, yw), 27, pick(l9, l6), 9, pick(p3, part), 5),
-    key(dn, 5, dw, 16, yw, 27, pick(l9, l6), 9, p3, 5),
-    key(dn, 5, pick(d3, dw), 16, pick(yh, yz), 27, pick(l7, l3), 9, p3, 5),
-    key(dn, 5, pick(d3, dw), 16, pick(yh, yz), 27, pick(need, goal), 9, pick(p3, 0L), 5),
-    key(dn, 5, pick(as.integer(dist > 3), 0L), 16, pick(yh, yz), 27, pick(as.integer(need %in% 3:4) + 2L * (need %in% 1:2), 0L), 9, 0, 5),
-    key(dn, 5, 0, 16, pick(yh, yz), 27, 0, 9, 0, 5),
-    key(dn, 5, 0, 16, 0, 27, 0, 9, 0, 5))
+    key(dn, 5, df, 16, yf, 27, l9, 12, part, 5),
+    key(dn, 5, df, 16, pick(yf, yw), 27, pick(l9, l6), 12, pick(p3, part), 5),
+    key(dn, 5, dw, 16, yw, 27, pick(l9, l6), 12, p3, 5),
+    key(dn, 5, pick(d3, dw), 16, pick(yh, yz), 27, pick(l7, l3), 12, p3, 5),
+    key(dn, 5, pick(d3, dw), 16, pick(yh, yz), 27, pick(need, goal), 12, pick(p3, 0L), 5),
+    key(dn, 5, pick(d4, 0L), 16, pick(yh, yz), 27, pick(need, 0L), 12, pick(p3, 0L), 5),
+    key(dn, 5, pick(d4, 0L), 16, pick(yh, yz), 27, pick(helps, 0L), 12, pick(p3, 0L), 5),
+    key(dn, 5, 0, 16, pick(spot, 0L), 27, pick(helps, 0L), 12, 0, 5))
   # The last two minutes of a half
   second <- as.integer(half > 1L)
   c7 <- pe_cut(clock, c(0, 6, 11, 17, 26, 41, 76))
   c4 <- pe_cut(clock, c(0, 6, 17, 41))
   in2 <- function(a, b) ifelse(second == 1L, a, b)         # the lead hardly matters just before halftime
-  lm <- in2(pe_cut(lead, c(-8, -3, 0, 1, 9)), 0L)
+  lm <- in2(pe_cut(lead, c(-11, -8, -3, 0, 1, 9)), 0L)
+  hl <- in2(ifelse(lead > 0, 3L, ifelse(lead >= -3 | lead >= -11 & lead < -8, 1L, 2L)), 0L)
   to <- as.integer(to_off > 0) * 3L + in2(pmin(2L, pmax(0L, to_def)), 0L)
   # With seconds left the down and distance no longer matter; the spot and the clock do
   brief <- clock <= 16 & !fourth
   dh <- ifelse(brief, 1L, dn)
   d3h <- ifelse(brief, 0L, d3)
+  dl <- pick(d4, 0L)
   hurry <- cbind(
-    key(second, 2, dn, 5, dw, 16, yh, 12, in2(l9, 0L), 9, c7, 9, to, 6),
-    key(second, 2, dh, 5, d3h, 16, yh, 12, lm, 9, in2(c4, c7), 9, in2(to, 0L), 6),
-    key(second, 2, dh, 5, d3h, 16, yh, 12, lm, 9, c4, 9, in2(0L, to), 6),
-    key(second, 2, dh, 5, in2(0L, d3h), 16, yh, 12, lm, 9, c4, 9, 0, 6),
-    key(second, 2, as.integer(fourth), 5, 0, 16, yh, 12, lm, 9, c4, 9, 0, 6),
-    key(second, 2, as.integer(fourth), 5, 0, 16, pe_cut(yl, c(1, 13, 39, 56)), 12, lm, 9, as.integer(clock > 40), 9, 0, 6),
-    key(second, 2, as.integer(fourth), 5, 0, 16, pe_cut(yl, c(1, 13, 39, 56)), 12, lm, 9, 0, 9, 0, 6),
-    key(second, 2, as.integer(fourth), 5, 0, 16, pe_cut(yl, c(1, 13, 39, 56)), 12, 0, 9, 0, 9, 0, 6)) + 1
+    key(second, 2, dn, 5, dw, 16, yh, 12, in2(l9, 0L), 12, c7, 9, to, 6),
+    key(second, 2, dh, 5, d3h, 16, yh, 12, lm, 12, in2(c4, c7), 9, in2(to, 0L), 6),
+    key(second, 2, dh, 5, d3h, 16, yh, 12, lm, 12, c4, 9, in2(0L, to), 6),
+    key(second, 2, dh, 5, in2(0L, d3h), 16, yh, 12, lm, 12, c4, 9, 0, 6),
+    key(second, 2, as.integer(fourth), 5, dl, 16, yh, 12, lm, 12, c4, 9, 0, 6),
+    key(second, 2, as.integer(fourth), 5, dl, 16, spot, 12, lm, 12, as.integer(clock > 40), 9, 0, 6),
+    key(second, 2, as.integer(fourth), 5, dl, 16, spot, 12, hl, 12, 0, 9, 1, 6),
+    key(second, 2, as.integer(fourth), 5, 0, 16, spot, 12, hl, 12, 0, 9, 0, 6)) + 1
   late <- clock <= 120 & half < 3L | half == 3L & clock <= 120
   usual[late, ] <- hurry[late, ]
   usual
+}
+
+#' How a snap's outcome answers to team strength, learned from the pool
+#'
+#' Each run and pass falls in a bin: a turnover, a sack, or its expected points added. The response of a bin is the
+#' log-rate slope of that outcome on the points the market expected from the team with the ball, within down and
+#' field zone. Good teams make more good plays, but the slope levels off: a turnover costs far more than a short loss
+#' and is only a little rarer for a good team. Weighting by expected points added alone moved turnovers too much, and
+#' the first version failed its test on 2023 with 1.2 points too many of them.
+#' @return one number per snap, scaled to the spread of the capped expected points added
+pe_response <- function(plays, lines) {
+  capped <- pmax(-PE_EPA_CAP, pmin(PE_EPA_CAP, plays$epa))
+  if (is.null(lines)) return(capped)
+  g <- lines[match(plays$game_id, lines$game_id), ]
+  if (anyNA(g$spread_line) || anyNA(g$total_line)) stop("pe_response: a game has no closing line", call. = FALSE)
+  points <- (g$total_line + ifelse(plays$off == plays$home, 1, -1) * g$spread_line) / 2
+  use <- plays$usable & plays$cls %in% c("run", "pass")
+  cell <- paste(plays$cls, plays$dn, pe_cut(plays$yl, c(11, 21, 41, 61, 81)))[use]
+  x <- points[use] - stats::ave(points[use], cell)
+  bin <- paste(plays$cls, pe_cut(capped, PE_RESPONSE_EPA))
+  bin[plays$sack] <- "sack"
+  bin[plays$kind %in% PP_KINDS[c("turnover", "defense_td")]] <- "turnover"
+  slope <- tapply(x, bin[use], mean) / mean(x^2)
+  out <- unname(slope[bin])
+  out[is.na(out) | !use] <- 0
+  # Pace: teams the market expects to score more also snap sooner, so part of a strong offense is extra plays
+  on <- use & plays$kind == 0L & plays$el >= PE_CLOCK_RUNS & plays$clock > 120 & plays$half < 3L
+  cell <- paste(plays$cls, plays$half, plays$clock > 900, pe_cut(plays$lead, PE_LEAD))[on]
+  x <- points[on] - stats::ave(points[on], cell)
+  slow <- plays$el[on] - stats::ave(plays$el[on], cell)
+  out[on] <- out[on] + sum(x * slow) / sum(x^2) * pmax(-2, pmin(2, slow / stats::sd(slow))) / stats::sd(slow)
+  out * stats::sd(capped[use]) / stats::sd(out[use])
 }
 
 #' Build the tables the engine draws from
 #' @param plays,kicks,tries From pp_frame(), pp_kicks(), pp_tries()
 #' @param half_life Seasons after which a season counts half (Inf: all alike)
 #' @param fourth_half_life The same for fourth downs, where coaches have changed fastest
+#' @param lines data.frame(game_id, spread_line, total_line) of the pool's games, for pe_response(); NULL weights by expected points added
 #' @param strength The strength of the team with the ball in each real snap's own game (pe_real_strengths()).
 #'   Teams that lead are usually better teams, so without this a simulated leader would be strengthened twice.
-pe_tables <- function(plays, kicks, tries, half_life = 1, fourth_half_life = half_life / 2, strength = 0) {
+pe_tables <- function(plays, kicks, tries, half_life = 1, fourth_half_life = half_life / 2, strength = 0, lines = NULL) {
   plays$strength <- strength
+  plays$response <- pe_response(plays, lines)
   plays$aimed <- !is.na(plays$target)          # a throw at someone, not one thrown away
   p <- plays[plays$usable, ]
   age <- max(p$season) - p$season
@@ -133,7 +180,7 @@ pe_tables <- function(plays, kicks, tries, half_life = 1, fourth_half_life = hal
   reach[51:99] <- reach[50] * ((51:99) / 50)^slope
   list(p = p[c("half", "clock", "dn", "dist", "yl", "yards", "el", "kind", "adv", "first", "again", "next_yl", "touchback", "used_off", "used_def",
                "sack", "complete", "scramble", "int", "air", "aimed")],
-       cls = match(p$cls, PP_CLASSES), epa = pmax(-PE_EPA_CAP, pmin(PE_EPA_CAP, p$epa)), tilted = cls < 3L, base = base, strength = p$strength, levels = levels,
+       cls = match(p$cls, PP_CLASSES), response = p$response, tilted = cls < 3L, base = base, strength = p$strength, levels = levels,
        kicks = kk, kick_late = which(late), kick_usual = which(!late),
        two_early = mean(tr$two[!tr$late]), two_late = two_late, carry = reach, two_good = mean(tr$good[tr$two]), xp_good = mean(tr$good[!tr$two]),
        after_safety = c(55L, 60L, 62L, 64L, 65L, 66L, 68L, 70L, 72L, 75L, 80L))
@@ -144,7 +191,7 @@ pe_weights_for <- function(tab, strengths) {
   out <- vector("list", PE_LEVELS)
   for (l in seq_len(PE_LEVELS)) {
     lv <- tab$levels[[l]]
-    e <- tab$epa[lv$order]
+    e <- tab$response[lv$order]
     b <- tab$base[lv$order]
     tilted <- tab$tilted[lv$order]
     own <- tab$strength[lv$order]
@@ -292,7 +339,7 @@ pe_run <- function(tab, strengths, away, home, start = NULL, ot = c("2012", "202
     near_d <- abs(d0 - P$dist[r]) <= PE_CLOSE
     scrimmage <- cls <= 2L
     # A half that ended on this snap in the pool ends here only when the clock is as short
-    over <- kind == 9L & clock[a] > P$clock[r] + 15
+    over <- kind == 9L & clock[a] > P$clock[r] + PE_HALF_SLACK
     kind[over] <- 0L
     adv[over] <- P$yards[r][over]
     first[over] <- adv[over] >= d0[over]
@@ -331,6 +378,9 @@ pe_run <- function(tab, strengths, away, home, start = NULL, ot = c("2012", "202
     yards[!scrimmage] <- 0L
     yards <- pmin(yards, y0)
     left <- clock[a] - el
+    # A real snap that left time on its own clock leaves the same share here: teams with less time hurry
+    short <- left <= 0 & kind == 0L & P$clock[r] > P$el[r]
+    left[short] <- pmax(as.numeric(clock[a][short] > PE_SNAP_SECONDS), floor(clock[a][short] * (1 - P$el[r][short] / P$clock[r][short])))
     # The two-minute warning stops the clock at 2:00, or when the snap that crosses it is over
     warn <- half[a] < 3L & clock[a] > 120 & left < 120 & kind == 0L
     left[warn] <- pmin(120, clock[a][warn] - pmin(el[warn], PE_SNAP_SECONDS))
