@@ -10,7 +10,7 @@ All notable changes to the NFL Prediction Model are documented in this file.
 - **Registered first:** `nfl_play_scorers_v1` (`reports/2026-12-26/play-scorers-v1/PROTOCOL.md`), committed and pushed as `e6f796e` before 2024 was downloaded for this engine. It is the third test of the same engine, and the protocol says so. The engine is unchanged from `f79ec6e`.
 - **2024: failed, 13 of 15 checks** (208 games, 4,709 player games).
   - First scorer against the player's own scoring rate: +3.0% log skill, but the 95% interval reaches down to -0.3% and had to stay above 0.
-  - Scorers expected against scorers seen: -6.2%, interval -10.0% to -2.0%; it had to stay inside 10%, and missed in the second decimal.
+  - Scorers expected against scorers seen: -6.2%, interval -10.0% to -2.0%; it had to stay inside 10%, and missed by 0.003 of a point.
 - **What held up:** anytime scorers beat the player's own rate by 4.5% (Brier, 95% interval 2.5% to 6.4%), and the calibration slope was 0.853 (limit 0.85). Players given better than a 50% chance scored 51% of the time against 57% simulated.
 - **So:** scorer chances stay off the public pages. There is no retry, and no limit was moved.
 - **Tests:** `test-play-scorers.R` (5 checks): the protocol matches its hash, 2025 is never read, and the script refuses a second run.
