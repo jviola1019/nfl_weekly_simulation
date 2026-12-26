@@ -140,6 +140,7 @@ export default async function SimsPage({ searchParams }: { searchParams: Promise
                   {`Simulation ${picked.simNo}. ${box.overs} of ${box.lines} player lines went over. Numbers in blue are over. ${kept.boxes ? "Every number comes from the same simulated plays. Players without a projection are not listed." : "Each player is drawn with the game's total and not with his teammates, so a team's receiving yards need not add up to its passing yards."}`}
                   {kept.games ? <>{" "}<Link href={`/games/${game.gameId}/sim`}>Watch whole games play by play</Link>.</> : null}
                 </p>
+                {kept.boxes ? <StatusBadge status="failed" label="These games come from the play engine. That engine failed its tests." /> : null}
                 <Grid kind="fields">
                   {[{ id: game.awayTeamId, name: game.awayName }, { id: game.homeTeamId, name: game.homeName }].map((team) => (
                     <Card key={team.id} pad="sm" className="min-w-0">

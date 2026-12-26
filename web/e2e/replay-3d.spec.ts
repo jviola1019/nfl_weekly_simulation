@@ -43,6 +43,18 @@ test.describe("3D replay @sim", () => {
     await expect(page.locator('[data-replay="field"]')).toBeVisible();
   });
 
+  test("plays on after a single step has finished", async ({ page }) => {
+    await page.goto(SIM);
+    await page.getByRole("button", { name: "Watch in 3D" }).click();
+    await expect(page.locator('[data-replay="stadium"]')).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText(/Snap 2 of/)).toBeVisible();
+    await page.waitForTimeout(8000);      // the step is over and nothing has moved on
+    await expect(page.getByText(/Snap 2 of/)).toBeVisible();
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByText(/Snap [3-9] of/)).toBeVisible({ timeout: 60_000 });
+  });
+
   test("readers who ask for less motion get the flat field only", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();

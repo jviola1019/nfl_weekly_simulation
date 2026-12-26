@@ -23,6 +23,8 @@ export interface StadiumFieldProps {
   at: number;
   /** Act the snap out; otherwise show where it ended. */
   animate: boolean;
+  /** Changes with every press, so the same snap can be acted out again. */
+  turn: number;
   awayId: string;
   homeId: string;
   label: string;
@@ -30,7 +32,7 @@ export interface StadiumFieldProps {
   onFail: () => void;
 }
 
-export function StadiumField({ plays, at, animate, awayId, homeId, label, onEnd, onFail }: StadiumFieldProps) {
+export function StadiumField({ plays, at, animate, turn, awayId, homeId, label, onEnd, onFail }: StadiumFieldProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stadium = useRef<Stadium | null>(null);
   const callbacks = useRef({ onEnd, onFail });
@@ -43,6 +45,7 @@ export function StadiumField({ plays, at, animate, awayId, homeId, label, onEnd,
   useEffect(() => {
     const el = canvas.current!;
     let gone = false;
+    let visible = true;      // the reader may scroll on while the models load
     const load = async () => {
       const [{ createStadium }, { decodeModels }, response] = await Promise.all([import("./stadium"), import("./models"), fetch("/replay/models.bin")]);
       if (!response.ok) throw new Error(`models: ${response.status}`);
@@ -58,6 +61,7 @@ export function StadiumField({ plays, at, animate, awayId, homeId, label, onEnd,
         canvas: el, models, away: side(awayId), home: side(homeId), font: getComputedStyle(document.body).fontFamily,
         palette: Object.fromEntries(Object.entries(TOKENS).map(([k, v]) => [k, token(v)])) as unknown as Palette, onEnd: () => callbacks.current.onEnd()
       });
+      if (!visible) stadium.current.pause();
       setReady(true);
     };
     load().catch(() => {
@@ -68,7 +72,11 @@ export function StadiumField({ plays, at, animate, awayId, homeId, label, onEnd,
       callbacks.current.onFail();
     };
     el.addEventListener("webglcontextlost", lost);
-    const seen = new IntersectionObserver(([entry]) => (entry!.isIntersecting ? stadium.current?.resume() : stadium.current?.pause()));
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry!.isIntersecting;
+      if (visible) stadium.current?.resume();
+      else stadium.current?.pause();
+    });
     seen.observe(el);
     return () => {
       gone = true;
@@ -81,7 +89,7 @@ export function StadiumField({ plays, at, animate, awayId, homeId, label, onEnd,
 
   useEffect(() => {
     if (ready) stadium.current?.show(snapMotion(plays[at]!, at), animate);
-  }, [ready, plays, at, animate]);
+  }, [ready, plays, at, animate, turn]);
 
   return (
     <div className="relative" data-replay="stadium" data-ready={ready}>

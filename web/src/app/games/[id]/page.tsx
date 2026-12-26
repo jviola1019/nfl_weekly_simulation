@@ -11,6 +11,7 @@ import { parseBins } from "@/lib/parseBins";
 import { kickoff, pct } from "@/lib/format";
 import { candidateLabel, fieldLineShortNote, publicFieldLine } from "@/lib/policy";
 import { teamColors } from "@/lib/teams";
+import { ENGINE_FAILED } from "@/lib/playTests";
 
 export const dynamic = "force-dynamic";
 
@@ -200,6 +201,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
             <p className="max-w-measure text-ink-2">
               Watch {kept.games} whole simulated games snap by snap, with quarter scores, touchdown scorers and the chance to win from any score and time.
             </p>
+            <StatusBadge status="failed" label={ENGINE_FAILED} />
             <Link href={`/games/${game.gameId}/sim`} className={QUIET_BUTTON_CLASS}>Open the simulated games</Link>
           </Card>
         </Section>

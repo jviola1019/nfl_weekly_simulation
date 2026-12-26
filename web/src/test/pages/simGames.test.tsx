@@ -66,8 +66,11 @@ describe("the simulated games page", () => {
     expect(notice).toBeGreaterThan(-1);
     expect(notice).toBeLessThan(html.indexOf('data-replay="field"'));
     expect(html).toContain("42 of 44 checks on 2023 and on 2022");
-    expect(html.split('id="touchdowns"')[1]).toContain("13 of 15 checks on 2024");
-    expect(html).not.toContain("how the play engine was tested in");
+    // each miss is named, and so is the scorers' own test
+    const text = html.slice(notice, html.indexOf('data-replay="field"'));
+    for (const miss of ["too few possessions", "too many turnovers", "second-quarter points", "calibration of its live chances", "13 of 15 checks on 2024"]) expect(text).toContain(miss);
+    const scorers = html.split('id="touchdowns"')[1]!;
+    for (const miss of ["not reliably better", "fewer scorers than there were"]) expect(scorers).toContain(miss);
   });
 
   it("shows no price, pick or stake", async () => {

@@ -27,13 +27,29 @@ test_that("a missing name is written as null, not as an empty object", {
   expect_true(grepl("null", json, fixed = TRUE))
 })
 
-test_that("in a box score a team's catches add up to no more than its throws, and touchdowns fit the score", {
+test_that("a box score adds up snap by snap: a sack is not a pass, and an unnamed catch counts for the passer only", {
+  g <- data.frame(cls = c("pass", "pass", "pass", "pass", "run"), sack = c(FALSE, FALSE, TRUE, FALSE, FALSE), complete = c(TRUE, TRUE, FALSE, FALSE, FALSE), yards = c(10L, 7L, -6L, 0L, 4L),
+                  kind = c(0L, 0L, 0L, 0L, 1L), player = c("w1", NA, NA, "w1", "r1"), passer = c("q", "q", "q", "q", NA), stringsAsFactors = FALSE)
+  b <- pb_box(g)
+  expect_equal(b$q$passing_yards[[1]], 17)
+  expect_equal(c(b$w1$receptions[[1]], b$w1$receiving_yards[[1]]), c(1, 10))
+  expect_equal(c(b$r1$rushing_yards[[1]], b$r1$anytime_td[[1]]), c(4, 1))
+})
+
+test_that("a safety is not counted as a turnover", {
+  s <- data.frame(sim = c(1L, 1L, 1L), off = c(1L, 1L, 2L), kind = c(5L, 8L, 1L))
+  d <- pb_drives(s, 1)
+  expect_equal(d$away$turnover, 1)
+  expect_equal(sum(unlist(d$away)), 1)
+  expect_equal(d$home$touchdown, 1)
+})
+
+test_that("touchdowns in a box score fit the final score", {
   for (b in pb_one$boxes) for (side in c("a", "h")) {
     s <- b$stats[startsWith(names(b$stats), side)]
     get <- function(m) sum(vapply(s, function(p) as.numeric(if (is.null(p[[m]])) 0 else p[[m]]), 0))
     points <- if (side == "a") b$away_score else b$home_score
     expect_lte(6 * get("anytime_td"), points)
-    if (get("receptions") > 0) expect_gt(get("passing_yards"), -100)
   }
 })
 

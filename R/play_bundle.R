@@ -42,7 +42,8 @@ pb_periods <- function(points, w) {
 #' How each side's possessions end, per game
 pb_drives <- function(snaps, w) {
   ends <- snaps[snaps$kind != 0L, ]
-  name <- c("end_of_half", "touchdown", "field_goal", "missed_field_goal", "punt", "turnover", "downs", "turnover", "turnover", "end_of_half")[ends$kind + 1L]
+  # A safety is none of these results, so it is left out
+  name <- c("end_of_half", "touchdown", "field_goal", "missed_field_goal", "punt", "turnover", "downs", "turnover", NA, "end_of_half")[ends$kind + 1L]
   one <- function(side) {
     i <- ends$off == side
     v <- tapply(w[ends$sim[i]], factor(name[i], c("touchdown", "field_goal", "missed_field_goal", "punt", "turnover", "downs", "end_of_half")), sum, default = 0)

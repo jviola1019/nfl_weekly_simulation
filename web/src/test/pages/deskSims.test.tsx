@@ -50,9 +50,11 @@ describe("the desk's simulations", () => {
   it("says whether teammates' numbers add up, by where the box score came from", async () => {
     expect(await render()).toContain("need not add up to its passing yards");
     expect(await render()).not.toContain("/games/g1/sim");
+    expect(await render()).not.toContain("failed its tests");
     Object.assign(kept, { games: 24, boxes: true });
     const html = await render();
     expect(html).toContain("Every number comes from the same simulated plays");
+    expect(html).toContain("engine failed its tests");
     expect(html).not.toContain("need not add up");
     expect(html).toContain('href="/games/g1/sim"');
     Object.assign(kept, { games: 0, boxes: false });

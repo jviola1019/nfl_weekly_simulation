@@ -8,6 +8,7 @@ import { runContext } from "@/lib/context";
 import { playerNames, publicGame, simulatedGames } from "@/lib/data/queries";
 import { pct } from "@/lib/format";
 import { liveChance } from "@/lib/playSummary";
+import { ENGINE_FAILED, ENGINE_TESTS, SCORER_TESTS } from "@/lib/playTests";
 import { clockText, describePlay, DRIVE_RESULT, drives, situation } from "@/lib/simGames";
 
 export const dynamic = "force-dynamic";
@@ -66,10 +67,8 @@ export default async function SimulatedGamesPage({ params, searchParams }: { par
         aside={<StatusBadge status="unvalidated" label="Unvalidated research model" />}
       />
       <Card tone="sunken" className="flex max-w-measure flex-col gap-snug" data-sim="tests">
-        <StatusBadge status="failed" label="The play engine failed its tests" />
-        <p>
-          It passed 42 of 44 checks on 2023 and on 2022, against limits set beforehand, and every check had to pass. It scored on too few possessions in the first test, and missed on second-quarter points and late-game chances in the second. Read the numbers here as illustration.
-        </p>
+        <StatusBadge status="failed" label={ENGINE_FAILED} />
+        <p>{ENGINE_TESTS} Read the numbers here as illustration.</p>
       </Card>
 
       {plays && chosen ? (
@@ -166,7 +165,7 @@ export default async function SimulatedGamesPage({ params, searchParams }: { par
                   { key: "none", muted: true, cells: { player: "No touchdown", team: "–", first: pct(summary.scorers.none, 1), any: "–" } }
                 ]}
               />
-              <p className="max-w-measure text-sm text-muted">Shares come from each player&apos;s recent targets and carries. Injuries and lineup news are not in them. These chances were tested on their own and passed 13 of 15 checks on 2024, so they failed: the first scorer was not reliably better than each player&apos;s own scoring rate.</p>
+              <p className="max-w-measure text-sm text-muted">Shares come from each player&apos;s recent targets and carries. Injuries and lineup news are not in them. These chances failed their own test on 2024. {SCORER_TESTS}</p>
             </Section>
           ) : null}
 
@@ -187,6 +186,7 @@ export default async function SimulatedGamesPage({ params, searchParams }: { par
                 )}
               </Card>
             </Grid>
+            <p className="max-w-measure text-sm text-muted">Possessions that end in a safety are not listed.</p>
           </Section>
           <p className="max-w-measure text-sm text-muted">
             {`From ${summary.sims.toLocaleString("en-US")} simulated games, weighted so their average margin and total match the game model's.`}

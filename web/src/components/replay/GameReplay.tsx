@@ -45,6 +45,7 @@ export function GameReplay({ plays, names, awayId, homeId, awayName, homeName }:
   const [stadium, setStadium] = useState(false);
   const [failed, setFailed] = useState(false);
   const [stepping, setStepping] = useState(false);
+  const [turn, setTurn] = useState(0);      // counts presses, so the stadium acts a snap again after it has finished
   const motion = useMotionAllowed();
   const solid = stadium && motion && !failed;
   const all = useMemo(() => drives(plays), [plays]);
@@ -66,6 +67,7 @@ export function GameReplay({ plays, names, awayId, homeId, awayName, homeName }:
   const go = (i: number, step = false) => {
     setPlaying(false);
     setStepping(step);
+    setTurn(turn + 1);
     setAt(Math.min(last, Math.max(0, i)));
   };
   const text = describePlay(now, (id) => names[id] ?? "A player");
@@ -88,7 +90,7 @@ export function GameReplay({ plays, names, awayId, homeId, awayName, homeName }:
         </span>
       </div>
       {solid ? (
-        <StadiumField plays={plays} at={at} animate={playing || stepping} awayId={awayId} homeId={homeId} label={label} onEnd={over} onFail={() => setFailed(true)} />
+        <StadiumField plays={plays} at={at} animate={playing || stepping} turn={turn} awayId={awayId} homeId={homeId} label={label} onEnd={over} onFail={() => setFailed(true)} />
       ) : (
         <FlatField plays={plays} drive={drive} at={at} awayId={awayId} homeId={homeId} label={label} />
       )}
@@ -109,6 +111,8 @@ export function GameReplay({ plays, names, awayId, homeId, awayName, homeName }:
             className={QUIET_BUTTON_CLASS}
             onClick={() => {
               if (at === last) setAt(0);
+              setStepping(false);
+              setTurn(turn + 1);
               setPlaying(!playing);
             }}
           >
