@@ -1,6 +1,6 @@
 # Simulated play-by-play, and one 3D replay
 
-Date: 2026-12-25. Status: **approved by the owner on 2026-12-25** ("Do all"), with `three` allowed in the replay folder once the engine passes.
+Date: 2026-12-25. Status: **step 1 built and failed its test, 2026-12-26.** The owner approved the plan on 2026-12-25 ("Do all"), with `three` allowed in the replay folder once the engine passes. It failed on 2023 and on the one retry, 2022 (`reports/2026-12-25/play-realism-v1/RETRY.md`), so steps 2 and 3 are not shipped and `three` is not added.
 
 ## The question
 

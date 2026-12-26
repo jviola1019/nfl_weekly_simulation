@@ -50,3 +50,24 @@ These are development results on seasons already used, not tests.
 - One run, from the commit that holds this file, with the protocol's settings (2,000 simulated games a matchup).
 - The result is written to `result_2022.json` and committed whatever it says.
 - If it fails, no number from the engine and no replay reaches a page.
+
+## Outcome (added after the run)
+
+**The retry failed.** `result_2022.json`, engine at commit `1deb5d2`, run once: 40 of 42 checks passed.
+
+| Check | Result | Limit |
+|---|---|---|
+| Second quarter's share of points, simulated minus real | -1.87 points of percentage, 90% interval -3.15 to -0.60 | interval inside 2.5 |
+| Calibration slope of the live chances | 0.795 | 0.80 to 1.20 |
+
+The slope misses by 0.005. The limits were fixed before 2023 was downloaded and are not being moved. Scoring and turnover
+shares, which failed on 2023, pass on 2022 (-1.07 and +0.20).
+
+- **2022's second quarters** held 32.6% of the points; the engine put 30.7% there.
+- **The live chances** were a little too confident, and no better than a five-term formula built on the lead, the time
+  left, the spread and the ball's position (Brier skill +0.1%, interval -1.4% to +1.8%).
+- **Touchdown scorers passed on both seasons** against a player's own scoring rate: anytime +7.1% on 2022, first
+  touchdown +4.6%. That is one part of a test the engine failed as a whole, so it is a lead for a new test and not a pass.
+
+Both approved runs are used. By the rule fixed beforehand, no replay is shown and no number from this engine reaches a
+page. Another attempt needs a new protocol on a season not used here, and would have to say it is the third.
