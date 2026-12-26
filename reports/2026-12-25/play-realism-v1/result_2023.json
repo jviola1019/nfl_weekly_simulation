@@ -1,0 +1,564 @@
+{
+  "protocol_id": "nfl_play_realism_v1",
+  "stage": "test",
+  "season": 2023,
+  "build": [2018, 2019, 2020, 2021],
+  "sims_per_game": 2000,
+  "git_sha": "3cc65151721d50c3ddcdf4b95f50d62eda82be8d",
+  "dirty": false,
+  "run_at": "2026-12-26T04:36:21Z",
+  "games": 272,
+  "scorer_games": 208,
+  "passed": false,
+  "gates": [
+    {
+      "gate": 1,
+      "check": "points_match_scoring_plays",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "scoring_plays_are_all_shown",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "score_falls",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "clock_backwards",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "fifth_down",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "ball_off_field",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "distance",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "timeouts",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "player_yards_are_team_yards",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "games_with_enough_effective_sims",
+      "value": 1,
+      "low": null,
+      "high": null,
+      "limit": "0.95",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "games_without_a_heavy_sim",
+      "value": 1,
+      "low": null,
+      "high": null,
+      "limit": "0.95",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_plays_per_team",
+      "value": -0.032313,
+      "low": null,
+      "high": null,
+      "limit": "0.75",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_yards_per_play",
+      "value": -0.009632,
+      "low": null,
+      "high": null,
+      "limit": "0.1",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_drives_per_team",
+      "value": -0.007292,
+      "low": null,
+      "high": null,
+      "limit": "0.25",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_third_down_rate",
+      "value": -0.061717,
+      "low": null,
+      "high": null,
+      "limit": "1.25",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_fourth_tries_per_team",
+      "value": 0.001283,
+      "low": null,
+      "high": null,
+      "limit": "0.125",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_downs_drive_share",
+      "value": 0.026712,
+      "low": null,
+      "high": null,
+      "limit": "0.75",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_fg_tries_per_team",
+      "value": -0.001127,
+      "low": null,
+      "high": null,
+      "limit": "0.15",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_scoring_drive_share",
+      "value": -0.161677,
+      "low": null,
+      "high": null,
+      "limit": "1.25",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_turnover_drive_share",
+      "value": 0.000975,
+      "low": null,
+      "high": null,
+      "limit": "0.75",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_punt_drive_share",
+      "value": 0.115134,
+      "low": null,
+      "high": null,
+      "limit": "1.5",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "drift_points_per_game",
+      "value": -0.298686,
+      "low": null,
+      "high": null,
+      "limit": "1.5",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "plays_per_team",
+      "value": 0.416189,
+      "low": 0.001647,
+      "high": 0.80839,
+      "limit": "1.5",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "yards_per_play",
+      "value": 0.010463,
+      "low": -0.071162,
+      "high": 0.091113,
+      "limit": "0.2",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "drives_per_team",
+      "value": 0.326937,
+      "low": 0.17058,
+      "high": 0.479781,
+      "limit": "0.5",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "third_down_rate",
+      "value": -0.642605,
+      "low": -1.610288,
+      "high": 0.315771,
+      "limit": "2.5",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "fourth_tries_per_team",
+      "value": -0.015174,
+      "low": -0.105623,
+      "high": 0.074828,
+      "limit": "0.25",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "downs_drive_share",
+      "value": 0.591726,
+      "low": 0.072087,
+      "high": 1.11189,
+      "limit": "1.5",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "fg_tries_per_team",
+      "value": -0.05467,
+      "low": -0.145539,
+      "high": 0.034297,
+      "limit": "0.3",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "scoring_drive_share",
+      "value": -1.78986,
+      "low": -2.831745,
+      "high": -0.783353,
+      "limit": "2.5",
+      "pass": false
+    },
+    {
+      "gate": 3,
+      "check": "turnover_drive_share",
+      "value": 1.219196,
+      "low": 0.540555,
+      "high": 1.89282,
+      "limit": "1.5",
+      "pass": false
+    },
+    {
+      "gate": 3,
+      "check": "punt_drive_share",
+      "value": -0.564063,
+      "low": -1.625154,
+      "high": 0.559085,
+      "limit": "3",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "points_per_game",
+      "value": -0.588235,
+      "low": -1.978125,
+      "high": 0.726195,
+      "limit": "3",
+      "pass": true
+    },
+    {
+      "gate": 4,
+      "check": "q1_points_share",
+      "value": 0.420882,
+      "low": -0.625547,
+      "high": 1.537675,
+      "limit": "2.5",
+      "pass": true
+    },
+    {
+      "gate": 4,
+      "check": "q2_points_share",
+      "value": -1.105869,
+      "low": -2.440389,
+      "high": 0.224746,
+      "limit": "2.5",
+      "pass": true
+    },
+    {
+      "gate": 4,
+      "check": "q3_points_share",
+      "value": 0.637045,
+      "low": -0.460835,
+      "high": 1.734852,
+      "limit": "2.5",
+      "pass": true
+    },
+    {
+      "gate": 4,
+      "check": "q4_points_share",
+      "value": 0.047942,
+      "low": -1.25864,
+      "high": 1.291493,
+      "limit": "2.5",
+      "pass": true
+    },
+    {
+      "gate": 4,
+      "check": "quarter_and_half_points_skill",
+      "value": 0.001404,
+      "low": -0.002208,
+      "high": 0.005082,
+      "limit": "-0.01",
+      "pass": true
+    },
+    {
+      "gate": 5,
+      "check": "live_brier_skill",
+      "value": 0.007807,
+      "low": -0.013918,
+      "high": 0.027162,
+      "limit": "-0.03",
+      "pass": true
+    },
+    {
+      "gate": 5,
+      "check": "live_calibration_slope",
+      "value": 1.092623,
+      "low": null,
+      "high": null,
+      "limit": "0.8 to 1.2",
+      "pass": true
+    },
+    {
+      "gate": 6,
+      "check": "anytime_brier_skill",
+      "value": 0.05021,
+      "low": 0.035125,
+      "high": 0.065346,
+      "limit": "-0.02",
+      "pass": true
+    },
+    {
+      "gate": 6,
+      "check": "first_touchdown_log_skill",
+      "value": 0.059242,
+      "low": 0.034711,
+      "high": 0.082926,
+      "limit": "-0.05",
+      "pass": true
+    },
+    {
+      "gate": 6,
+      "check": "scorers_expected_against_actual",
+      "value": -0.063418,
+      "low": -0.106238,
+      "high": -0.018501,
+      "limit": "0.12",
+      "pass": true
+    },
+    {
+      "gate": 7,
+      "check": "drive_classifier_auc",
+      "value": 0.520519,
+      "low": null,
+      "high": null,
+      "limit": "0.6",
+      "pass": true
+    }
+  ],
+  "measures": [
+    {
+      "measure": "plays_per_team",
+      "simulated": 62.614718,
+      "real": 62.198529
+    },
+    {
+      "measure": "yards_per_play",
+      "simulated": 5.355451,
+      "real": 5.344988
+    },
+    {
+      "measure": "drives_per_team",
+      "simulated": 11.350834,
+      "real": 11.023897
+    },
+    {
+      "measure": "plays_per_drive",
+      "simulated": 5.51631,
+      "real": 5.642154
+    },
+    {
+      "measure": "pass_share",
+      "simulated": 58.629609,
+      "real": 58.097884
+    },
+    {
+      "measure": "completion_rate",
+      "simulated": 63.810001,
+      "real": 64.708461
+    },
+    {
+      "measure": "sack_rate",
+      "simulated": 6.643612,
+      "real": 7.172652
+    },
+    {
+      "measure": "interception_rate",
+      "simulated": 2.687117,
+      "real": 2.356423
+    },
+    {
+      "measure": "explosive_share",
+      "simulated": 5.570747,
+      "real": 5.878354
+    },
+    {
+      "measure": "third_down_rate",
+      "simulated": 38.797171,
+      "real": 39.439776
+    },
+    {
+      "measure": "fourth_tries_per_team",
+      "simulated": 1.442547,
+      "real": 1.457721
+    },
+    {
+      "measure": "fourth_down_rate",
+      "simulated": 46.880206,
+      "real": 51.324086
+    },
+    {
+      "measure": "fg_tries_per_team",
+      "simulated": 1.893859,
+      "real": 1.948529
+    },
+    {
+      "measure": "scoring_drive_share",
+      "simulated": 33.827949,
+      "real": 35.617809
+    },
+    {
+      "measure": "touchdown_drive_share",
+      "simulated": 19.699588,
+      "real": 20.42688
+    },
+    {
+      "measure": "turnover_drive_share",
+      "simulated": 12.958399,
+      "real": 11.739203
+    },
+    {
+      "measure": "downs_drive_share",
+      "simulated": 6.261227,
+      "real": 5.669501
+    },
+    {
+      "measure": "punt_drive_share",
+      "simulated": 36.487796,
+      "real": 37.051859
+    },
+    {
+      "measure": "kneels_per_game",
+      "simulated": 1.788559,
+      "real": 1.573529
+    },
+    {
+      "measure": "points_per_game",
+      "simulated": 42.948529,
+      "real": 43.536765
+    },
+    {
+      "measure": "q1_points_share",
+      "simulated": 20.206391,
+      "real": 19.785509
+    },
+    {
+      "measure": "q2_points_share",
+      "simulated": 30.4513,
+      "real": 31.557169
+    },
+    {
+      "measure": "q3_points_share",
+      "simulated": 20.726557,
+      "real": 20.089512
+    },
+    {
+      "measure": "q4_points_share",
+      "simulated": 28.615752,
+      "real": 28.567809
+    }
+  ],
+  "margins": [
+    {
+      "simulated": 0.104527,
+      "real": 0.139706,
+      "_row": "by_3"
+    },
+    {
+      "simulated": 0.060301,
+      "real": 0.080882,
+      "_row": "by_7"
+    },
+    {
+      "simulated": 0.4365,
+      "real": 0.540441,
+      "_row": "by_1_to_8"
+    },
+    {
+      "simulated": 0.178968,
+      "real": 0.165441,
+      "_row": "by_21_or_more"
+    }
+  ],
+  "levels": [0.313619, 0.138006, 0.235511, 0.17651, 0.091907, 0.032064, 0.007133, 0.005249],
+  "data_md5": {
+    "/home/claude/play/raw/play_by_play_2018.rds": "a31a1f9a574068f23a62500dfd820b6f",
+    "/home/claude/play/raw/play_by_play_2019.rds": "f74ae1b23d5d2b26d3e941b50586d985",
+    "/home/claude/play/raw/play_by_play_2020.rds": "ebf1ab5ea1ac6e21b8cefdf49ad0c9fb",
+    "/home/claude/play/raw/play_by_play_2021.rds": "ea45363b395d126b2dc94cf672d2b75a",
+    "/home/claude/play/raw/play_by_play_2023.rds": "2675eddcca95976047a5b5af169bd0c0",
+    "/home/claude/play/raw/games.csv": "88e611301898a5f2a338e3b207306b0a"
+  }
+}

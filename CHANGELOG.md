@@ -26,6 +26,27 @@ All notable changes to the NFL Prediction Model are documented in this file.
 - **No page imports them.** No dependency, schema or R file changed.
 - **Verified:** `npm test` 207 passed, 42 skipped (the Postgres suites, no test database); typecheck and lint exit 0. `next build` and Playwright were not run locally; CI runs both.
 
+### Research: touchdown scorers from the play engine, tested on their own once and failed (owner, 2026-12-26)
+
+- **The ask:** test only first and anytime touchdown scorers, once on 2024, with stricter limits than before.
+- **Registered first:** `nfl_play_scorers_v1` (`reports/2026-12-26/play-scorers-v1/PROTOCOL.md`), committed and pushed as `e6f796e` before 2024 was downloaded for this engine. It is the third test of the same engine, and the protocol says so. The engine is unchanged from `f79ec6e`.
+- **2024: failed, 13 of 15 checks** (208 games, 4,709 player games).
+  - First scorer against the player's own scoring rate: +3.0% log skill, but the 95% interval reaches down to -0.3% and had to stay above 0.
+  - Scorers expected against scorers seen: -6.2%, interval -10.0% to -2.0%; it had to stay inside 10%, and missed by 0.003 of a point.
+- **What held up:** anytime scorers beat the player's own rate by 4.5% (Brier, 95% interval 2.5% to 6.4%), and the calibration slope was 0.853 (limit 0.85). Players given better than a 50% chance scored 51% of the time against 57% simulated.
+- **So:** scorer chances stay off the public pages. There is no retry, and no limit was moved.
+- **Tests:** `test-play-scorers.R` (5 checks): the protocol matches its hash, 2025 is never read, and the script refuses a second run.
+
+### Research: a play-by-play engine, tested twice and not shipped (owner, 2026-12-25)
+
+- **The ask:** simulated play-by-play, and a 3D replay of it "once it passes". One retry was allowed.
+- **Added:** `R/play_pool.R`, `R/play_engine.R` and `R/play_players.R` play a game out by drawing whole real snaps; `backtest/play/` runs the pre-registered test `nfl_play_realism_v1` (44 checks, limits fixed before 2023 was downloaded; the first-touchdown limit was amended once before that). Nothing in `run_week.R` or `web/` uses them. No dependency, config default or output changes.
+- **2023: failed, 42 of 44 checks.** Possessions ended in a score too rarely (-1.79 points, interval to -2.83, limit 2.5) and in a turnover too often (+1.22, interval to +1.89, limit 1.5).
+- **The engine then changed** (`RETRY.md` lists how, written before 2022 was downloaded): turnovers no longer follow team strength so closely, late plays answer to what the score needs, and four defects found by a review are fixed.
+- **2022, the one retry: failed, 42 of 44 checks.** The second quarter's share of points (-1.87, interval to -3.15, limit 2.5) and the calibration slope of the live chances (0.795, limit 0.80). No limit was moved.
+- **So:** no replay, quarter line, scorer chance or live chance from this engine reaches a page, and `three` is not added.
+- **Tests:** `test-play-pool.R` (14 checks) and `test-play-engine.R` (60 checks) pass, on invented snaps only.
+
 ### Web: Next.js 16.4.6, zod 4.6.7 and vitest 4.1.12, for security advisories (owner, 2026-11-12)
 
 - **The ask:** "Make sure all packages, etc. are updated".

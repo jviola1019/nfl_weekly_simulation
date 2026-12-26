@@ -1,0 +1,13 @@
+{
+  "protocol_id": "nfl_play_scorers_v1",
+  "protocol_path": "reports/2026-12-26/play-scorers-v1/PROTOCOL.md",
+  "protocol_sha256": "5e8d1accfe4e6dd8941a78b88ed46df46b64451e25774864511dfc398607fa24",
+  "engine_commit": "f79ec6e",
+  "signed": { "date": "2026-12-26", "approval": "the owner, 2026-12-26: a new test for first and anytime scorers only, once on 2024" },
+  "windows": { "develop": { "build": [2019, 2020, 2021, 2022], "season": 2023 }, "test": { "build": [2020, 2021, 2022, 2023], "season": 2024, "runs": 1 } },
+  "never_read": [2025],
+  "simulations": { "raw_per_game": 2000, "seed": 20261226 },
+  "bootstrap": { "unit": "game", "B": 2000, "seed": 20261226 },
+  "first_week": 5,
+  "gates": { "integrity": 0, "min_ess_share": 0.2, "max_weight": 0.01, "share_of_games": 0.95, "skill_floor": 0, "skill_level": 0.95, "count_margin": 0.1, "count_level": 0.9, "slope": [0.85, 1.15] }
+}
