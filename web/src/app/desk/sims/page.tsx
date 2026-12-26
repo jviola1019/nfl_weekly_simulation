@@ -10,6 +10,7 @@ import { deskProps, deskSamples, keptGames, publicSlate } from "@/lib/data/queri
 import { marketLabel } from "@/lib/deskProps";
 import { pct } from "@/lib/format";
 import { type BoxCell, boxScore, neighbours, type SamplePlayer, type SampleStat, shareOver, sortSamples } from "@/lib/simSamples";
+import { ENGINE_FAILED } from "@/lib/playTests";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Simulations", description: "The private desk: whole simulated games, with every player's numbers against his line.", robots: { index: false } };
@@ -140,7 +141,7 @@ export default async function SimsPage({ searchParams }: { searchParams: Promise
                   {`Simulation ${picked.simNo}. ${box.overs} of ${box.lines} player lines went over. Numbers in blue are over. ${kept.boxes ? "Every number comes from the same simulated plays. Players without a projection are not listed." : "Each player is drawn with the game's total and not with his teammates, so a team's receiving yards need not add up to its passing yards."}`}
                   {kept.games ? <>{" "}<Link href={`/games/${game.gameId}/sim`}>Watch whole games play by play</Link>.</> : null}
                 </p>
-                {kept.boxes ? <StatusBadge status="failed" label="These games come from the play engine. That engine failed its tests." /> : null}
+                {kept.boxes ? <StatusBadge status="failed" label={ENGINE_FAILED} /> : null}
                 <Grid kind="fields">
                   {[{ id: game.awayTeamId, name: game.awayName }, { id: game.homeTeamId, name: game.homeName }].map((team) => (
                     <Card key={team.id} pad="sm" className="min-w-0">
