@@ -5,7 +5,7 @@ seasons (2018 to 2021) are unchanged. The owner approved one retry if 2023 faile
 
 ## What failed on 2023
 
-`result_2023.json`, engine at commit `3cc6515`: 40 of 42 checks passed.
+`result_2023.json`, engine at commit `3cc6515`: 42 of 44 checks passed.
 
 | Check | Simulated minus real | 90% interval | Limit |
 |---|---|---|---|
@@ -36,9 +36,9 @@ file (`games.csv`), which holds every season's scores and closing lines, was alr
 
 These are development results on seasons already used, not tests.
 
-- **2023 again, built on 2018 to 2021, 600 games a matchup:** all 42 checks pass. The closest is possessions that end in
+- **2023 again, built on 2018 to 2021, 600 games a matchup:** all 44 checks pass. The closest is possessions that end in
   a score, -1.43 with an interval of -2.48 to -0.44 against a limit of 2.5. Turnovers are +0.17.
-- **2021, built on 2018 to 2020, 500 games a matchup:** 39 of 42 pass. Fourth-down tries (-0.23 a team, interval down to
+- **2021, built on 2018 to 2020, 500 games a matchup:** 41 of 44 pass. Fourth-down tries (-0.23 a team, interval down to
   -0.32 against 0.25), the first quarter's share of points (+1.9) and the fourth quarter's (-3.1) fail. The first engine
   failed five there, not counting the first-touchdown limit that Amendment 1 changed. 2021 itself had more fourth-down
   tries and later scoring than the seasons before it, which a pool of earlier seasons cannot know. The same can happen
@@ -53,7 +53,7 @@ These are development results on seasons already used, not tests.
 
 ## Outcome (added after the run)
 
-**The retry failed.** `result_2022.json`, engine at commit `1deb5d2`, run once: 40 of 42 checks passed.
+**The retry failed.** `result_2022.json`, engine at commit `1deb5d2`, run once: 42 of 44 checks passed.
 
 | Check | Result | Limit |
 |---|---|---|
