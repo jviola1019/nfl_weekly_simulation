@@ -1,7 +1,7 @@
 {
   "protocol_id": "nfl_play_realism_v1",
   "protocol_path": "reports/2026-12-25/play-realism-v1/PROTOCOL.md",
-  "protocol_sha256": "b7bc862ee212948dbd8eba0d59f47be2b6f0a1f442be729474f1f9e6719fccea",
+  "protocol_sha256": "9d90a77fc762768a5fd4cf51e78e00b60e527c9c436188091d89bcd42bb36f18",
   "design": "docs/superpowers/specs/2026-12-25-play-engine-and-replay-design.md",
   "signed": {
     "date": "2026-12-25",

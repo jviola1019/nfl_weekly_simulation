@@ -89,7 +89,7 @@ The rehearsal (built on 2018–2020, checked on 2021, `develop_2021.json`) showe
 
 ## What the rehearsal said
 
-The engine failed the rehearsal on five checks: yards per play, fourth-down attempts, possessions lost on downs, and the first and fourth quarters' share of points. Those are the measures that moved between 2018–2020 and 2021 themselves: teams went for it 1.16 times a game before and 1.46 in 2021. Replaying the building seasons with their own plays, every one of these gaps shrinks to under a third of its margin. The limits were left alone.
+The engine failed the rehearsal on five checks: yards per play, fourth-down attempts, possessions lost on downs, and the first and fourth quarters' share of points. Those are the measures that moved between 2018–2020 and 2021 themselves: teams went for it 1.16 times a game before and 1.46 in 2021. Replaying the building seasons with their own plays, every one of these gaps shrinks to under half of its margin (yards per play, the largest, is 0.09 against 0.20). The limits were left alone.
 
 ## What was already known about 2023
 
