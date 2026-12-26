@@ -29,6 +29,16 @@ pg_integrity_counts <- function(run) {
     timeouts = sum(s$to_off < 0 | s$to_off > 3 | s$to_def < 0 | s$to_def > 3))
 }
 
+#' Gate 1, box scores: in how many team-games do the catches given out not add up to the team's passing yards?
+#' Catches are counted by who caught them, passing yards by who threw. A sack or a scramble is neither.
+pg_box_errors <- function(s) {
+  team <- factor(paste(s$sim, s$off))
+  total <- function(use) vapply(split(ifelse(use, s$yards, 0), team), sum, numeric(1))
+  caught <- s$cls == "pass" & s$complete
+  thrown <- s$cls == "pass" & !s$sack & !s$scramble & !is.na(s$passer)
+  sum(total(caught) != total(thrown))
+}
+
 #' Gates 2 (drift) and 3, and the quarter shares of gate 4
 pg_rates <- function(sims, raw, real, cfg) {
   margin <- unlist(cfg$gates$rates)

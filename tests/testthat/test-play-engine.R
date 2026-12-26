@@ -191,3 +191,55 @@ test_that("a snap that left time on its own clock does not end the half here", {
   z <- pe_run(tab, 0, rep(1L, 300), rep(1L, 300))$snaps
   expect_false(any(z$kind == 9L & z$clock > 8 & z$cls %in% c("run", "pass")))
 })
+
+# --- found in review before the retry --------------------------------------------------------------
+
+test_that("a punt that ended a real half is still a punt when there is time left, never a turnover on downs", {
+  tab <- pe_tables(fake_pool(), fake_kicks, fake_tries)
+  punt <- tab$cls == match("punt", PP_CLASSES)
+  tab$p$kind[punt] <- 9L; tab$p$clock[punt] <- 1; tab$p$el[punt] <- 1; tab$p$next_yl[punt] <- NA
+  set.seed(4)
+  s <- pe_run(tab, 0, rep(1L, 200), rep(1L, 200))$snaps
+  p <- s$cls == "punt"
+  expect_gt(sum(p), 200)
+  expect_false(any(s$kind[p] == 6L))
+  nxt <- which(p & s$kind == 4L & c(s$game[-1] == s$game[-nrow(s)] & s$half[-1] == s$half[-nrow(s)], FALSE))
+  expect_true(all(s$off[nxt + 1L] != s$off[nxt]))
+  # the ball moved about as far as the pool's punts do, or came out to the 20
+  expect_true(all(s$yl[nxt + 1L] == pmin(99L, ifelse(s$yl[nxt] - tab$punt_net <= 0, 80L, 100L - s$yl[nxt] + tab$punt_net))))
+})
+
+test_that("a five-yard penalty that converted third and four does not convert third and ten", {
+  p <- fake_pool()
+  third <- p$dn == 3L & p$dist >= 4L & p$dist <= 10L & p$yl > 20
+  p$cls[third] <- "penalty"; p$dist[third] <- 4L; p$kind[third] <- 0L; p$adv[third] <- 5L; p$yards[third] <- 0L; p$first[third] <- TRUE; p$again[third] <- FALSE; p$epa[third] <- 0
+  p$sack[third] <- p$complete[third] <- p$scramble[third] <- p$int[third] <- FALSE
+  tab <- pe_tables(p, fake_kicks, fake_tries)
+  start <- data.frame(half = 1L, clock = 1000, off = 1L, dn = 3L, dist = rep(c(10L, 4L), each = 200), yl = 50L, away = 0L, home = 0L, to_away = 3L, to_home = 3L, second = 1L)
+  set.seed(5)
+  s <- pe_run(tab, 0, rep(1L, 400), rep(1L, 400), start = start)$snaps
+  one <- s[!duplicated(s$game), ]; two <- s[duplicated(s$game) & !duplicated(paste(s$game, duplicated(s$game))), ]
+  flag <- one$cls == "penalty"
+  expect_gt(sum(flag & one$dist == 10L), 50)
+  expect_false(any(one$first[flag & one$dist == 10L]))
+  expect_true(all(one$first[flag & one$dist == 4L]))
+  after <- two[match(one$game[flag & one$dist == 10L], two$game), ]
+  expect_true(all(after$dn == 3L & after$dist == 5L))          # the down is played again, five yards closer
+})
+
+test_that("the snap that ends a half never counts as a first down", {
+  set.seed(6)
+  s <- pe_run(pe_tables(fake_pool(), fake_kicks, fake_tries), 0, rep(1L, 400), rep(1L, 400))$snaps
+  expect_gt(sum(s$kind == 9L), 100)
+  expect_false(any(s$first[s$kind == 9L]))
+})
+
+test_that("the box score check can fail: named catches must add up to the team's passing yards", {
+  s <- data.frame(sim = c(1, 1, 1, 2), off = c(1L, 1L, 2L, 1L), cls = "pass", complete = c(TRUE, FALSE, TRUE, TRUE), sack = FALSE, scramble = FALSE, yards = c(12, 0, 7, 30),
+                  player = c("w1", "w2", NA, "w1"), passer = c("q1", "q1", "q2", "q1"), stringsAsFactors = FALSE)
+  expect_equal(pg_box_errors(s), 0)
+  bad <- s; bad$passer[1] <- NA
+  expect_equal(pg_box_errors(bad), 1)
+  bad <- s; bad$complete[4] <- FALSE                            # thirty yards nobody caught
+  expect_equal(pg_box_errors(bad), 1)
+})

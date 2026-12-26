@@ -19,6 +19,10 @@ result_file <- file.path(out_dir, sprintf("result_%d.json", season))
 if (stage != "develop" && file.exists(result_file)) stop("run_gate: ", result_file, " exists. The test runs once.", call. = FALSE)
 for (f in c("R/play_pool.R", "R/play_engine.R", "R/play_players.R", "backtest/play/measures.R", "backtest/play/gates.R")) source(f)
 seed <- cfg$simulations$seed
+git <- function(...) suppressWarnings(tryCatch(system2("git", c(...), stdout = TRUE, stderr = FALSE), error = function(e) character()))
+sha <- git("rev-parse", "HEAD")
+dirty <- length(git("status", "--porcelain", "--untracked-files=no")) > 0
+if (stage != "develop" && (length(sha) != 1L || dirty)) stop("run_gate: a test runs only from a clean commit, which its result names", call. = FALSE)
 say <- function(...) cat(format(Sys.time(), "%H:%M:%S"), ..., "\n")
 
 # --- data -------------------------------------------------------------------------------------
@@ -98,10 +102,7 @@ for (b in split(seq_len(m), ceiling(seq_len(m) / 12))) {
       mine <- s[s$game > (j - 1L) * N & s$game <= j * N, ]
       mine$sim <- mine$game - (j - 1L) * N
       mine <- py_name(mine, N, us)
-      # a team's receiving yards, player by player and everyone else, are its passing yards
-      caught <- mine[mine$cls == "pass" & mine$complete, ]
-      by_player <- rowsum(caught$yards, paste(caught$off, ifelse(is.na(caught$player), "other", caught$player)))
-      box <- box + sum(is.na(caught$passer)) + (sum(by_player) != sum(caught$yards))
+      box <- box + pg_box_errors(mine)
       wi <- w[i]
       td <- mine[mine$kind == 1L | mine$kind == 7L, c("sim", "kind", "player")]
       own_td <- td[td$kind == 1L, ]
@@ -222,11 +223,9 @@ share <- function(f) c(simulated = sum(mg$w * f(mg$margin)) / sum(mg$w), real = 
 extra <- list(measures = data.frame(measure = names(PM_MEASURES), simulated = pm_values(sims), real = pm_values(real_sums), row.names = NULL),
               margins = rbind(by_3 = share(function(x) abs(x) == 3), by_7 = share(function(x) abs(x) == 7), by_1_to_8 = share(function(x) x != 0 & abs(x) <= 8), by_21_or_more = share(function(x) abs(x) >= 21)),
               levels = levels / sum(levels), live = data.frame(p = p_live, base = p_base, won = won))
-git <- tryCatch(system("git rev-parse HEAD", intern = TRUE), error = function(e) NA_character_)
-dirty <- tryCatch(length(system("git status --porcelain --untracked-files=no", intern = TRUE)) > 0, error = function(e) NA)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 files <- c(sprintf("play_by_play_%d.rds", c(build, season)), "games.csv")
-jsonlite::write_json(list(protocol_id = cfg$protocol_id, stage = stage, season = season, build = build, sims_per_game = N, git_sha = git, dirty = dirty, run_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+jsonlite::write_json(list(protocol_id = cfg$protocol_id, stage = stage, season = season, build = build, sims_per_game = N, git_sha = if (length(sha) == 1L) sha else NA_character_, dirty = if (length(sha) == 1L) dirty else NA, run_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
                           games = m, scorer_games = usage_ok, passed = all(gates$pass), gates = gates, measures = extra$measures, margins = as.data.frame(extra$margins), levels = extra$levels,
                           data_md5 = as.list(tools::md5sum(stats::setNames(file.path(raw_dir, files), files)))),
                      if (stage == "develop") file.path(out_dir, sprintf("develop_%d.json", season)) else result_file, auto_unbox = TRUE, digits = 6, pretty = TRUE, na = "null")

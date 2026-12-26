@@ -183,6 +183,7 @@ pe_tables <- function(plays, kicks, tries, half_life = 1, fourth_half_life = hal
        cls = match(p$cls, PP_CLASSES), response = p$response, tilted = cls < 3L, base = base, strength = p$strength, levels = levels,
        kicks = kk, kick_late = which(late), kick_usual = which(!late),
        two_early = mean(tr$two[!tr$late]), two_late = two_late, carry = reach, two_good = mean(tr$good[tr$two]), xp_good = mean(tr$good[!tr$two]),
+       punt_net = as.integer(stats::median((p$yl + p$next_yl - 100L)[p$cls == "punt" & p$kind == 4L & !p$touchback], na.rm = TRUE)),
        after_safety = c(55L, 60L, 62L, 64L, 65L, 66L, 68L, 70L, 72L, 75L, 80L))
 }
 
@@ -340,7 +341,7 @@ pe_run <- function(tab, strengths, away, home, start = NULL, ot = c("2012", "202
     scrimmage <- cls <= 2L
     # A half that ended on this snap in the pool ends here only when the clock is as short
     over <- kind == 9L & clock[a] > P$clock[r] + PE_HALF_SLACK
-    kind[over] <- 0L
+    kind[over] <- ifelse(cls[over] == match("punt", PP_CLASSES), 4L, 0L)      # a punt is still a punt
     adv[over] <- P$yards[r][over]
     first[over] <- adv[over] >= d0[over]
     gained <- P$adv[r] >= P$dist[r]
@@ -365,6 +366,10 @@ pe_run <- function(tab, strengths, away, home, start = NULL, ot = c("2012", "202
     f <- on & !score_td
     fd <- ifelse(near_d, first, auto | adv >= d0)
     fd[!f] <- first[!f]
+    # A penalty's yards are walked off from here: enough for a first down, or the down is played again
+    flag <- cls == match("penalty", PP_CLASSES) & kind == 0L & !near_d
+    fd[flag] <- (auto | adv >= d0)[flag]
+    again[flag] <- !fd[flag]
     push <- f & fd & !auto & adv < d0
     adv[push] <- pmin(d0[push], y0[push] - 1L)
     hold <- f & !fd & !again & adv >= d0
@@ -387,7 +392,7 @@ pe_run <- function(tab, strengths, away, home, start = NULL, ot = c("2012", "202
     el <- clock[a] - left
     done_half <- kind == 9L | left <= 0
     if (log) out[[steps]] <- list(game = a, half = half[a], clock = clock[a], off = o, dn = dn[a], dist = d0, yl = y0, lead = lead, away = score[a, 1], home = score[a, 2],
-                                  cls = cls, yards = as.integer(yards), kind = ifelse(kind == 0L & done_half, 9L, kind), first = fd & kind == 0L, again = again, adv = as.integer(adv),
+                                  cls = cls, yards = as.integer(yards), kind = ifelse(kind == 0L & done_half, 9L, kind), first = fd & kind == 0L & !done_half, again = again, adv = as.integer(adv),
                                   el = pmin(el, clock[a]), to_off = tos[cbind(a, o)], to_def = tos[cbind(a, d)], row = r, level = got$level)
     # Timeouts
     tos[cbind(a, o)] <- pmax(0L, tos[cbind(a, o)] - P$used_off[r])
@@ -421,6 +426,8 @@ pe_run <- function(tab, strengths, away, home, start = NULL, ot = c("2012", "202
       plain <- 100L - (y0[sw] - ifelse(kind[sw] == 6L, adv[sw], 0L))
       new <- ifelse(kind[sw] == 6L | is.na(moved), plain, moved)
       new[kind[sw] == 4L & P$touchback[r][sw]] <- 80L
+      no_end <- kind[sw] == 4L & is.na(moved)                 # it ended the real half, so nobody took over
+      new[no_end] <- ifelse(y0[sw][no_end] <= tab$punt_net, 80L, 100L - y0[sw][no_end] + tab$punt_net)
       off[i] <- d[sw]; yl[i] <- as.integer(pmin(99L, pmax(1L, new))); dn[i] <- 1L; dist[i] <- pmin(10L, yl[i]); poss[i] <- poss[i] + 1L
     }
     st <- which(kind == 0L)
