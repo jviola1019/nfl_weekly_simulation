@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { SCHEMES, signIn, WIDTHS } from "./helpers";
+import { SCHEMES, signIn, SIM_BUNDLE, WIDTHS } from "./helpers";
 
 /**
  * The desk's Prices and Simulations screens on the simulator fixture, whose players, books and
- * prices are invented (scripts/write_sim_fixture.R).
+ * prices are invented (scripts/write_sim_fixture.R). On a real run (E2E_SIM_BUNDLE) the same tests
+ * read that run's own players, and expect the message a run without sportsbook prices shows.
  */
 const DESK = ["/desk/prices", "/desk/sims"];
 
@@ -41,6 +42,11 @@ test("Prices compares only the chosen books @sim", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Prices" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Prices" })).toBeVisible();
+  if (SIM_BUNDLE) {
+    await expect(page.getByText("No prices in this run")).toBeVisible();
+    await expect(page.locator("[data-desk=best-prices]")).toHaveCount(0);
+    return;
+  }
   const best = page.locator("[data-desk=best-prices]");
   await expect(best.locator("li")).toHaveCount(10);
   await page.getByLabel("Fixture Book A").uncheck();
@@ -56,16 +62,20 @@ test("Prices compares only the chosen books @sim", async ({ page }) => {
 test("Simulations sorts by a player's line and steps through whole games by keyboard @sim", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Simulations" }).click();
-  await page.getByLabel("Sort by").selectOption({ label: "Fixture Passer LA over 231.5 passing yards" });
+  const label = SIM_BUNDLE
+    ? (await page.getByLabel("Sort by").locator("option").allInnerTexts()).find((t) => / over [\d.]+ passing yards$/.test(t))!
+    : "Fixture Passer LA over 231.5 passing yards";
+  await page.getByLabel("Sort by").selectOption({ label });
   await page.getByRole("button", { name: "Sort" }).click();
   const share = await page.locator("[data-desk=share] strong").innerText();
   const blue = await page.locator("[data-wall] rect[data-over=true]").count();
-  expect(share).toBe(`${Math.round((100 * blue) / 120)}%`);
+  const games = SIM_BUNDLE ? await page.locator("[data-wall] rect[data-over]").count() : 120;
+  expect(share).toBe(`${Math.round((100 * blue) / games)}%`);
   const before = await page.locator("[data-desk=score]").innerText();
   await page.getByRole("link", { name: "Next game" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/sim=\d+/);
   await expect(page.locator("[data-desk=box]")).toHaveCount(2);
   expect(await page.locator("[data-desk=score]").innerText()).not.toBe("");
-  expect(before).toMatch(/^Los Angeles Rams \d+, San Francisco 49ers \d+$/);
+  expect(before).toMatch(SIM_BUNDLE ? /^\D+ \d+, .+ \d+$/ : /^Los Angeles Rams \d+, San Francisco 49ers \d+$/);
 });
