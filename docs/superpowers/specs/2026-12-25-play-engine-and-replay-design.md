@@ -58,7 +58,7 @@ The Christmas page has a play simulator, but it should not be copied over as it 
 
 ## The gate, set before building
 
-- **Build on** 2021, 2022 and 2024. **Check once on** 2023, which stays unopened until the engine is frozen. The 2025 season and the 2026 player-bet weeks 9 to 18 are not used.
+- **Build on** 2021, 2022 and 2024. **Check once on** 2023, whose play statistics stay unread until the engine is frozen. (The game models have already used 2023 scores, so this is fresh for plays only.) The 2025 season and the 2026 player-bet weeks 9 to 18 are not used.
 - **Pass:** at least 26 of the 29 measures within 2 standard errors or within 5% of the real value, and all of these: fourth-down attempts, possessions lost on downs, field goals, third downs, points per game.
 - **If it fails,** it is reported as failed, the replay is not shown, and no number from it reaches a page.
 - **Passing means the plays look like football.** It does not mean a player price is right. Props stay unvalidated until their own pre-registered backtest.
