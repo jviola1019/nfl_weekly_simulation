@@ -1,0 +1,202 @@
+{
+  "protocol_id": "nfl_play_scorers_v1",
+  "stage": "develop",
+  "season": 2023,
+  "build": [2019, 2020, 2021, 2022],
+  "sims_per_game": 400,
+  "git_sha": "f79ec6e685ee9e4e3a6dcae832edaa4271d596c8",
+  "dirty": false,
+  "run_at": "2026-12-26T17:02:30Z",
+  "games": 208,
+  "players": 4757,
+  "passed": false,
+  "gates": [
+    {
+      "gate": 1,
+      "check": "points_match_scoring_plays",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "scoring_plays_are_all_shown",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "score_falls",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "clock_backwards",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "fifth_down",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "ball_off_field",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "distance",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "timeouts",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 1,
+      "check": "player_yards_are_team_yards",
+      "value": 0,
+      "low": null,
+      "high": null,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "games_with_enough_effective_sims",
+      "value": 1,
+      "low": null,
+      "high": null,
+      "limit": "0.95",
+      "pass": true
+    },
+    {
+      "gate": 2,
+      "check": "games_without_a_heavy_sim",
+      "value": 1,
+      "low": null,
+      "high": null,
+      "limit": "0.95",
+      "pass": true
+    },
+    {
+      "gate": 3,
+      "check": "anytime_brier_skill",
+      "value": 0.044937,
+      "low": 0.027124,
+      "high": 0.062143,
+      "limit": "0",
+      "pass": true
+    },
+    {
+      "gate": 4,
+      "check": "first_touchdown_log_skill",
+      "value": 0.037017,
+      "low": -0.002988,
+      "high": 0.074211,
+      "limit": "0",
+      "pass": false
+    },
+    {
+      "gate": 5,
+      "check": "scorers_expected_against_actual",
+      "value": -0.065817,
+      "low": -0.107048,
+      "high": -0.021472,
+      "limit": "0.1",
+      "pass": false
+    },
+    {
+      "gate": 6,
+      "check": "anytime_calibration_slope",
+      "value": 0.843473,
+      "low": null,
+      "high": null,
+      "limit": "0.85 to 1.15",
+      "pass": false
+    }
+  ],
+  "bins": [
+    {
+      "chance": "(-1,0.05]",
+      "players": 1243,
+      "simulated": 0.026189,
+      "scored": 0.047466
+    },
+    {
+      "chance": "(0.05,0.1]",
+      "players": 988,
+      "simulated": 0.073635,
+      "scored": 0.073887
+    },
+    {
+      "chance": "(0.1,0.2]",
+      "players": 1100,
+      "simulated": 0.143893,
+      "scored": 0.152727
+    },
+    {
+      "chance": "(0.2,0.3]",
+      "players": 695,
+      "simulated": 0.244833,
+      "scored": 0.276259
+    },
+    {
+      "chance": "(0.3,0.4]",
+      "players": 433,
+      "simulated": 0.342368,
+      "scored": 0.351039
+    },
+    {
+      "chance": "(0.4,0.5]",
+      "players": 195,
+      "simulated": 0.440754,
+      "scored": 0.420513
+    },
+    {
+      "chance": "(0.5,1]",
+      "players": 103,
+      "simulated": 0.571415,
+      "scored": 0.504854
+    }
+  ],
+  "data_md5": {
+    "/home/claude/play/raw/play_by_play_2019.rds": "f74ae1b23d5d2b26d3e941b50586d985",
+    "/home/claude/play/raw/play_by_play_2020.rds": "ebf1ab5ea1ac6e21b8cefdf49ad0c9fb",
+    "/home/claude/play/raw/play_by_play_2021.rds": "ea45363b395d126b2dc94cf672d2b75a",
+    "/home/claude/play/raw/play_by_play_2022.rds": "6a85cfe6c44021e87a2e44862586bcd1",
+    "/home/claude/play/raw/play_by_play_2023.rds": "2675eddcca95976047a5b5af169bd0c0",
+    "/home/claude/play/raw/games.csv": "88e611301898a5f2a338e3b207306b0a"
+  }
+}
