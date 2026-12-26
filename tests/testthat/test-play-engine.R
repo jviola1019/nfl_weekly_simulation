@@ -1,0 +1,138 @@
+# The play engine on an invented pool of snaps (fixture only): the rules of the game must hold
+# whatever is drawn. No network, no real plays.
+for (f in c("R/play_pool.R", "R/play_engine.R", "R/play_players.R", "backtest/play/measures.R", "backtest/play/gates.R")) source(file.path("..", "..", f))
+
+fake_pool <- function(n = 12000L, seed = 4L) {
+  set.seed(seed)
+  half <- sample(1:2, n, TRUE)
+  dn <- sample(1:4, n, TRUE, c(0.42, 0.32, 0.18, 0.08))
+  yl <- sample(1:99, n, TRUE)
+  dist <- pmin(yl, ifelse(dn == 1L, 10L, sample(1:14, n, TRUE)))
+  clock <- sample(c(1:120, sample(121:1800, 600)), n, TRUE)
+  cls <- ifelse(dn == 4L, ifelse(yl < 38, "fg", ifelse(yl < 50, sample(c("run", "pass"), n, TRUE), "punt")), sample(c("run", "pass"), n, TRUE, c(0.42, 0.58)))
+  complete <- cls == "pass" & runif(n) < 0.65
+  sack <- cls == "pass" & !complete & runif(n) < 0.18
+  int <- cls == "pass" & !complete & !sack & runif(n) < 0.07
+  gain <- ifelse(cls == "run", pmax(-4L, rpois(n, 4.4)), ifelse(complete, rpois(n, 10.5), ifelse(sack, -7L, 0L)))
+  gain[!cls %in% c("run", "pass")] <- 0L
+  gain <- pmin(pmax(gain, yl - 99L), yl)
+  kind <- ifelse(cls == "fg", ifelse(runif(n) < 0.85, 2L, 3L), ifelse(cls == "punt", 4L, ifelse(int, 5L, ifelse(gain >= yl, 1L, ifelse(dn == 4L & gain < dist, 6L, 0L)))))
+  on <- kind == 0L
+  data.frame(game_id = "F", season = 2020L, week = rep(1:12, length.out = n), home = "HH", away = "AA", off = sample(c("AA", "HH"), n, TRUE), def = "x", half = half, qtr = 1L, clock = clock, dn = dn, dist = dist, yl = yl,
+             lead = sample(-20:20, n, TRUE), to_off = sample(0:3, n, TRUE), to_def = sample(0:3, n, TRUE), cls = cls, yards = as.integer(gain), epa = gain / 6 - 0.8, sack = sack, complete = complete, scramble = cls == "run" & runif(n) < 0.05,
+             int = int, air = ifelse(cls == "pass", sample(-3:30, n, TRUE), NA), passer = ifelse(cls == "pass", "qb", NA), target = ifelse(cls == "pass" & !sack, sample(c("w1", "w2", "t1"), n, TRUE, c(0.5, 0.3, 0.2)), NA),
+             rusher = ifelse(cls == "run", sample(c("r1", "r2"), n, TRUE, c(0.7, 0.3)), NA), scorer = NA, el = ifelse(complete | cls == "run", sample(20:42, n, TRUE), 6), kind = kind,
+             adv = ifelse(on, gain, 0L), first = on & gain >= dist, again = FALSE, next_yl = ifelse(kind %in% 3:6, pmin(99L, pmax(1L, 100L - yl + ifelse(kind == 4L, 42L, 0L))), NA), touchback = FALSE, usable = TRUE,
+             used_off = 0L, used_def = 0L, stringsAsFactors = FALSE)
+}
+fake_kicks <- data.frame(season = 2020L, half = rep(1:2, 60), clock = 1000, lead = rep(c(3, -3), 60), el = 5, start = 75, kept = FALSE, td = rep(c(TRUE, rep(FALSE, 59)), 2), ok = TRUE)
+fake_tries <- data.frame(season = 2020L, late = rep(c(TRUE, FALSE), 40), lead = rep(-9:10, 4), two = rep(c(TRUE, FALSE, FALSE, FALSE), 20), good = rep(c(TRUE, TRUE, FALSE, TRUE), 20))
+tab <- pe_tables(fake_pool(), fake_kicks, fake_tries)
+
+test_that("the books balance in every game", {
+  set.seed(1)
+  r <- pe_play(tab, rep(0.1, 400), rep(-0.1, 400))
+  bad <- pg_integrity_counts(r)
+  expect_equal(unname(bad), rep(0, length(bad)), info = paste(names(bad)[bad > 0], collapse = ", "))
+  expect_gt(sum(r$ledger[, "return_td"]), 0)      # the fixture's kickoffs do come back sometimes
+  expect_true(all(r$points >= 0))
+  expect_equal(sort(unique(r$snaps$game)), 1:400)
+})
+
+test_that("the balance check notices a broken book", {
+  set.seed(1)
+  r <- pe_play(tab, rep(0, 20), rep(0, 20))
+  r$snaps$clock[5] <- r$snaps$clock[4] + 30
+  r$snaps$dn[9] <- 5L
+  r$points[3, 1] <- r$points[3, 1] + 1L
+  r$snaps$kind[which(r$snaps$kind == 2L)[1]] <- 3L
+  bad <- pg_integrity_counts(r)
+  expect_gt(bad[["clock_backwards"]], 0)
+  expect_equal(bad[["fifth_down"]], 1)
+  expect_equal(bad[["points_match_scoring_plays"]], 1)
+  expect_equal(bad[["scoring_plays_are_all_shown"]], 1)
+})
+
+test_that("strength moves points for the team that has it, and never the choice to pass", {
+  set.seed(2)
+  even <- pe_play(tab, rep(0, 1500), rep(0, 1500))
+  tilt <- pe_play(tab, rep(0, 1500), rep(0.4, 1500))
+  home <- function(r) mean(rowSums(r$points[, 5:8]))
+  away <- function(r) mean(rowSums(r$points[, 1:4]))
+  expect_gt(home(tilt), home(even) + 3)
+  expect_lt(abs(away(tilt) - away(even)), (home(tilt) - home(even)) / 2)   # the other side feels only field position and clock
+  pass <- function(r) { s <- r$snaps[r$snaps$off == 2L & r$snaps$cls %in% c("run", "pass") & r$snaps$dn < 4L, ]; mean(s$cls == "pass") }
+  expect_lt(abs(pass(tilt) - pass(even)), 0.02)
+})
+
+test_that("a pool team's own strength is taken out before a new one is put in", {
+  p <- fake_pool()
+  plain <- pe_tables(p, fake_kicks, fake_tries)
+  strong <- pe_tables(p, fake_kicks, fake_tries, strength = 0.2)
+  expect_equal(pe_weights_for(strong, 0.2)[[8]]$cum, pe_weights_for(plain, 0)[[8]]$cum)
+})
+
+test_that("the solver finds strengths whose average points match", {
+  set.seed(3)
+  curve <- pe_points_curve(tab, seq(-0.4, 0.4, length.out = 5), n = 400L)
+  p <- curve(c(-0.1, 0.2), c(0.15, 0))
+  s <- pe_solve(curve, p[, 1], p[, 2])
+  expect_equal(s$away, c(-0.1, 0.2), tolerance = 1e-4)
+  expect_equal(s$home, c(0.15, 0), tolerance = 1e-4)
+})
+
+test_that("weights land on the target margin and total and report how hard they worked", {
+  set.seed(5)
+  a <- rpois(4000, 21); h <- rpois(4000, 23)
+  w <- pe_weights(a, h, 3.5, 46)
+  expect_equal(sum(w), 1)
+  expect_equal(sum(w * (h - a)), 3.5, tolerance = 1e-8)
+  expect_equal(sum(w * (h + a)), 46, tolerance = 1e-8)
+  expect_gt(attr(w, "ess"), 0.8)
+  expect_lt(attr(pe_weights(a, h, 17, 60), "ess"), 0.2)
+})
+
+test_that("a game can start from any moment, and a finished lead stays won", {
+  set.seed(6)
+  now <- data.frame(half = 2L, clock = 4, off = 2L, dn = 1L, dist = 10L, yl = 75L, away = 10L, home = 34L, to_away = 0L, to_home = 3L, second = 1L)[rep(1, 200), ]
+  r <- pe_play(tab, rep(0, 200), rep(0, 200), start = now, log = FALSE)
+  expect_true(all(34 + rowSums(r$points[, 5:8]) > 10 + rowSums(r$points[, 1:4])))
+})
+
+test_that("every target and carry goes to one player and yards add up", {
+  set.seed(7)
+  r <- pe_play(tab, rep(0, 300), rep(0, 300))
+  s <- r$snaps
+  s$sim <- s$game
+  real <- fake_pool()
+  use <- list(away = py_usage(real, "AA", 13L), home = py_usage(real, "HH", 13L))
+  expect_equal(sum(use$away$target$share), 1)
+  n <- py_name(s, 300, use)
+  thrown <- n$cls == "pass" & !n$sack & n$aimed
+  expect_true(all(n$player[thrown] %in% c("w1", "w2", "t1", NA)))
+  expect_equal(mean(n$player[thrown & n$off == 1L] %in% "w1"), use$away$target$share[use$away$target$id %in% "w1"], tolerance = 0.03)
+  got <- n[n$complete & n$off == 1L, ]
+  by_player <- tapply(got$yards, ifelse(is.na(got$player), "other", got$player), sum)
+  expect_equal(sum(by_player), sum(got$yards))
+})
+
+test_that("usage reads only earlier weeks", {
+  real <- fake_pool()
+  real$target[real$week == 5L & !is.na(real$target)] <- "new"
+  expect_false("new" %in% py_usage(real, "AA", 5L)$target$id)
+  expect_true("new" %in% py_usage(real, "AA", 6L)$target$id)
+  expect_null(py_usage(real, "AA", 1L))
+})
+
+test_that("the ranked probability score and the classifier behave", {
+  expect_equal(pg_rps(rbind(c(0, 1, 0)), 1), 0)
+  expect_equal(pg_rps(rbind(c(0.5, 0.5, 0)), 0), 0.25)
+  expect_equal(pg_auc(c(1, 2, 3, 4), c(0, 0, 1, 1)), 1)
+  set.seed(8)
+  r <- pe_play(tab, rep(0, 200), rep(0, 200))
+  d <- pg_drives(r$snaps, r$snaps$game)
+  a <- d[d$game <= 100, ]; b <- d[d$game > 100, ]
+  expect_lt(abs(pg_classifier(a, b, 5L, 1L) - 0.5), 0.07)
+  b$yards <- b$yards + 25
+  expect_gt(pg_classifier(a, b, 5L, 1L), 0.7)
+})

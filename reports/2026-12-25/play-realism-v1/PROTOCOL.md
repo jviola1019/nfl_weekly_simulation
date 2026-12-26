@@ -53,7 +53,7 @@ Because all must pass, no correction for several tests is needed. Intervals are 
 
 **5. Live chances.** Ten random snaps per game, 400 continuations each. The Brier score of the home team winning is no worse than 3% behind a score-time-spread logistic model fitted on 2018–2021. The logistic calibration slope is between 0.80 and 1.20.
 
-**6. Touchdown scorers, weeks 5 on.** For players with a target or carry in their team's last two games: the anytime Brier score, and the first-touchdown log score, are each no worse than 2% behind a shrunken touchdown-rate baseline. Expected scorers are within ±12% of actual (whole interval).
+**6. Touchdown scorers, weeks 5 on.** For players with a target or carry in their team's last two games: the anytime Brier score is no worse than 2%, and the first-touchdown log score no worse than 5% (amendment 1), behind a shrunken touchdown-rate baseline. Expected scorers are within ±12% of actual (whole interval).
 
 **7. Drives cannot be told apart.** A logistic classifier with folds split by game, given a drive's plays, yards, time, start, result, third downs, score and quarter, reaches an AUC of 0.60 or less.
 
@@ -82,3 +82,15 @@ They were set from the building seasons only. From 2018 to 2021 the same measure
 ## Change from the design's first draft
 
 The design proposed "26 of 29 measures within 2 standard errors or 5%". That was replaced here, before any engine code and before 2023 was read. "Within 2 standard errors" rewards small samples, and several of the 29 cannot be settled with 272 games. Equivalence margins fix both.
+
+## Amendment 1, 2026-12-25, before 2023 was downloaded
+
+The rehearsal (built on 2018–2020, checked on 2021, `develop_2021.json`) showed one limit that could not be met by a good engine: with one first touchdown per game, the interval for the first-touchdown score is about 4 points wide on each side, so "no worse than 2%" would fail an engine that ties the baseline. The limit is now 5%. Nothing else changed.
+
+## What the rehearsal said
+
+The engine failed the rehearsal on five checks: yards per play, fourth-down attempts, possessions lost on downs, and the first and fourth quarters' share of points. Those are the measures that moved between 2018–2020 and 2021 themselves: teams went for it 1.16 times a game before and 1.46 in 2021. Replaying the building seasons with their own plays, every one of these gaps shrinks to under a third of its margin. The limits were left alone.
+
+## What was already known about 2023
+
+The research report behind this design quoted season averages for 2023 (among them 63.1 plays, 5.3 yards per play and 11.1 drives per team by Pro-Football-Reference's definitions, 1.47 fourth-down attempts per team, and points by quarter). They were read before the engine was written. No setting was chosen from them: seasons are weighted with a half life of one season (half a season on fourth downs) because newer seasons predicted 2021 better.
