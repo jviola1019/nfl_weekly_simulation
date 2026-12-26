@@ -1,6 +1,6 @@
 # Simulated play-by-play, and one 3D replay
 
-Date: 2026-12-25. Status: **proposal, waiting for the owner.** Nothing here is built.
+Date: 2026-12-25. Status: **approved by the owner on 2026-12-25** ("Do all"), with `three` allowed in the replay folder once the engine passes.
 
 ## The question
 
@@ -58,8 +58,10 @@ The Christmas page has a play simulator, but it should not be copied over as it 
 
 ## The gate, set before building
 
-- **Build on** 2021, 2022 and 2024. **Check once on** 2023, whose play statistics stay unread until the engine is frozen. (The game models have already used 2023 scores, so this is fresh for plays only.) The 2025 season and the 2026 player-bet weeks 9 to 18 are not used.
-- **Pass:** at least 26 of the 29 measures within 2 standard errors or within 5% of the real value, and all of these: fourth-down attempts, possessions lost on downs, field goals, third downs, points per game.
+The full test is in `reports/2026-12-25/play-realism-v1/PROTOCOL.md`, with its numbers in `backtest/eval_windows/nfl_play_realism_v1.json`. In short:
+
+- **Build on** 2018 to 2021. **Test once on** 2023. If it fails, one retry on 2022.
+- **Seven gates, all must pass:** the books balance, weighting is light, league rates are close, quarters, live chances, touchdown scorers, and a classifier that cannot tell simulated drives from real ones.
 - **If it fails,** it is reported as failed, the replay is not shown, and no number from it reaches a page.
 - **Passing means the plays look like football.** It does not mean a player price is right. Props stay unvalidated until their own pre-registered backtest.
 
@@ -83,10 +85,11 @@ Each step is its own draft pull request. Steps 1 to 5 need no new dependency and
 - **WebGL across the site.** Slower pages and the look the audit removed. Rejected.
 - **Plays first, one 3D screen last (recommended).**
 
-## Owner decisions
+## Owner decisions, 2026-12-25
 
-1. Build the play engine to the gate above (steps 1 to 5)?
-2. Allow `three`, as a new dependency, in the one replay folder (step 6)? This can wait until the gate has passed.
+1. Build the play engine to the gate above: yes.
+2. Allow `three` in the one replay folder: yes, once the gate has passed.
+3. Who sees simulated games: everyone, on game pages, without picks, prices or stakes.
 
 ## Limits
 

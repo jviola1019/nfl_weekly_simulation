@@ -1,0 +1,98 @@
+{
+  "protocol_id": "nfl_play_realism_v1",
+  "protocol_path": "reports/2026-12-25/play-realism-v1/PROTOCOL.md",
+  "protocol_sha256": "a0c5d7d9d111e6b8d0ba777948c02aa33cf2ba629ba33e95dbca94b05be11a4a",
+  "design": "docs/superpowers/specs/2026-12-25-play-engine-and-replay-design.md",
+  "signed": {
+    "date": "2026-12-25",
+    "approval": "the owner, 2026-12-25: do all; one retry on 2022 if 2023 fails"
+  },
+  "windows": {
+    "build": {
+      "seasons": [
+        2018,
+        2019,
+        2020,
+        2021
+      ]
+    },
+    "develop": {
+      "build": [
+        2018,
+        2019,
+        2020
+      ],
+      "check": 2021
+    },
+    "test": {
+      "season": 2023,
+      "runs": 1
+    },
+    "retry": {
+      "season": 2022,
+      "runs": 1,
+      "only_if": "test failed"
+    }
+  },
+  "never_read": [
+    2025
+  ],
+  "simulations": {
+    "raw_per_game": 2000,
+    "live_snaps_per_game": 10,
+    "live_per_snap": 400,
+    "seed": 20261225
+  },
+  "bootstrap": {
+    "unit": "game",
+    "B": 2000,
+    "level": 0.9,
+    "seed": 20261225
+  },
+  "gates": {
+    "integrity": {
+      "violations": 0
+    },
+    "weighting": {
+      "min_ess_share": 0.2,
+      "max_weight": 0.01,
+      "share_of_games": 0.95,
+      "max_drift_of_margin": 0.5
+    },
+    "rates": {
+      "plays_per_team": 1.5,
+      "yards_per_play": 0.2,
+      "drives_per_team": 0.5,
+      "third_down_rate": 2.5,
+      "fourth_tries_per_team": 0.25,
+      "downs_drive_share": 1.5,
+      "fg_tries_per_team": 0.3,
+      "scoring_drive_share": 2.5,
+      "turnover_drive_share": 1.5,
+      "punt_drive_share": 3.0,
+      "points_per_game": 3.0
+    },
+    "quarters": {
+      "share_margin": 2.5,
+      "rps_skill_floor": -0.01,
+      "neighbours": 400
+    },
+    "live": {
+      "brier_skill_floor": -0.03,
+      "slope": [
+        0.8,
+        1.2
+      ]
+    },
+    "scorers": {
+      "first_week": 5,
+      "brier_skill_floor": -0.02,
+      "first_td_skill_floor": -0.02,
+      "count_margin": 0.12
+    },
+    "drives": {
+      "max_auc": 0.6,
+      "folds": 5
+    }
+  }
+}
