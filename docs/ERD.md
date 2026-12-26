@@ -163,6 +163,13 @@ erDiagram
     numeric volume
     timestamptz captured_at
   }
+  play_summaries {
+    text run_id PK, FK
+    text game_id PK, FK
+    text engine
+    integer n_sims
+    jsonb summary
+  }
   player_aliases {
     text source PK
     text alias PK
@@ -238,6 +245,14 @@ erDiagram
     text kind PK
     jsonb bins
   }
+  sim_games {
+    text run_id PK, FK
+    text game_id PK, FK
+    integer sim_no PK
+    integer home_score
+    integer away_score
+    jsonb plays
+  }
   sim_samples {
     text run_id PK, FK
     text game_id PK, FK
@@ -299,10 +314,12 @@ erDiagram
   games ||--o{ clv_picks : "game_id"
   games ||--o{ game_predictions : "game_id"
   games ||--o{ odds_snapshots : "game_id"
+  games ||--o{ play_summaries : "game_id"
   games ||--o{ player_game_stats : "game_id"
   games ||--o{ prop_projections : "game_id"
   games ||--o{ recommendations : "game_id"
   games ||--o{ score_distributions : "game_id"
+  games ||--o{ sim_games : "game_id"
   games ||--o{ sim_samples : "game_id"
   games ||--o{ td_events : "game_id"
   markets ||--o{ closing_lines : "market_id"
@@ -311,11 +328,13 @@ erDiagram
   markets ||--o{ prop_projections : "market_id"
   model_runs ||--o{ backtest_runs : "run_id"
   model_runs ||--o{ game_predictions : "run_id"
+  model_runs ||--o{ play_summaries : "run_id"
   model_runs ||--o{ prop_line_probs : "run_id"
   model_runs ||--o{ prop_projections : "run_id"
   model_runs ||--o{ publish_pointers : "run_id"
   model_runs ||--o{ recommendations : "run_id"
   model_runs ||--o{ score_distributions : "run_id"
+  model_runs ||--o{ sim_games : "run_id"
   model_runs ||--o{ sim_samples : "run_id"
   model_runs ||--o{ source_status : "run_id"
   odds_snapshots ||--o{ closing_lines : "snapshot_id"

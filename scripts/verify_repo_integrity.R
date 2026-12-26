@@ -61,6 +61,11 @@ required_files <- c(
   "R/bundle_writer.R",
   "R/sim_bundle.R",
   "R/box_scores.R",
+  "R/play_pool.R",
+  "R/play_engine.R",
+  "R/play_players.R",
+  "R/play_bundle.R",
+  "R/play_week.R",
   "DESCRIPTION",
   "README.md",
   "CLAUDE.md"

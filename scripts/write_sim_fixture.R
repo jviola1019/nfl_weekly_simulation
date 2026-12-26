@@ -13,6 +13,8 @@
 # The first two games also carry invented players, prices and kept trials (R/box_scores.R):
 # the names say "Fixture", the books are "Fixture Book A" to "C", and no number is a projection
 # or a real price, so the desk's Prices and Simulations screens can be tested.
+# They also carry simulated plays: the real play engine run on invented snaps
+# (scripts/play_fixture.R), so the simulated-games page can be tested.
 # Written by the production builder (R/sim_bundle.R); test-sim-bundle.R checks that
 # the committed tables equal what this script writes. Exit 1 when QA fails.
 # =============================================================================
@@ -22,6 +24,7 @@ source("R/utils.R")  # shrink_probability_toward_market
 source("R/bundle_writer.R")
 source("R/odds/snapshots.R")  # the market catalog
 source("R/box_scores.R")
+for (f in c("R/play_pool.R", "R/play_engine.R", "R/play_players.R", "R/play_bundle.R", "scripts/play_fixture.R")) source(f)
 source("R/sim_bundle.R")
 
 SF_CYCLE <- "weekly-sim-2024-w15"
@@ -124,8 +127,18 @@ sf_write <- function(out_root = file.path("contracts", "fixtures", "bundles")) {
   # The kickoffs are in 2024, so the invented prices are captured before the first of them
   props <- sf_props(list(list(id = "2024_15_LA_SF", away = "LA", home = "SF"), list(id = "2024_15_BAL_NYG", away = "BAL", home = "NYG")),
                     as.POSIXct("2024-12-12 18:00:00", tz = "UTC"))
+  tab <- pf_tables()
+  set.seed(11)
+  curve <- pe_points_curve(tab, seq(-0.6, 0.6, length.out = 5), n = 300L)
+  play <- function(id, away, home, keep) {
+    p <- function(team, role) sprintf("FX-%s-%s", team, role)
+    use <- function(team) pf_usage(p(team, "QB"), p(team, "RB"), p(team, "WR"))
+    pb_matchup(tab, curve, c(margin = mean(i$sims[[id]]$margin), total = mean(i$sims[[id]]$total)), list(away = use(away), home = use(home)), n = 600L, keep = keep, boxes = SF_TRIALS)
+  }
+  plays <- list(matchups = list("2024_15_LA_SF" = play("2024_15_LA_SF", "LA", "SF", 6L), "2024_15_BAL_NYG" = play("2024_15_BAL_NYG", "BAL", "NYG", 2L)),
+                names = data.frame(player_id = character(), full_name = character(), position = character()))
   write_sim_bundle(i$final, i$sims, i$schedule, i$quality, season = 2024L, week = 15L, seed = NULL,
-                   n_sims = SF_N, out_root = out_root, now = SF_NOW, cycle_id = SF_CYCLE, props = props,
+                   n_sims = SF_N, out_root = out_root, now = SF_NOW, cycle_id = SF_CYCLE, props = props, plays = plays,
                    include_quotes = TRUE)   # invented prices, so CI may write them
 }
 

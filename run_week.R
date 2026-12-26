@@ -61,6 +61,7 @@ tryCatch({
   # Bundle writer, and the code's git state before this run rewrites artifacts/
   source("R/bundle_writer.R")
   source("R/box_scores.R")
+  for (f in c("play_pool", "play_engine", "play_players", "play_bundle", "play_week")) source(file.path("R", paste0(f, ".R")))
   source("R/sim_bundle.R")
   if (!exists("odds_markets_catalog", mode = "function")) source("R/odds/snapshots.R")
   run_git <- sb_git_state()
@@ -187,11 +188,19 @@ tryCatch({
 
   # Web bundle: the results the local app shows (replaces the retired HTML report, A8)
   cat("\n")
+  # Every game played out snap by snap, for the simulated games pages (R/play_week.R)
+  sim_plays <- if (isTRUE(get0("RUN_PLAY_ENGINE", ifnotfound = FALSE)) && length(get0("last_simulation_results", ifnotfound = NULL))) {
+    cat("Playing out every game snap by snap...\n")
+    played <- as.data.frame(sched)[c("game_id", "home_team", "away_team")]
+    pw_run(played[played$game_id %in% intersect(final$game_id, names(last_simulation_results)), ], last_simulation_results, SEASON, WEEK_TO_SIM, SEED)
+  }
+  if (!is.null(sim_plays)) cat(sprintf("  Simulated plays: %s (%s)\n", sim_plays$status, sim_plays$detail))
+
   # draws missing (NFLsimulation.R's export failed) -> every game is a QA failure, not a crash
   sim_bundle <- write_sim_bundle(
     final = final, sims = get0("last_simulation_results", ifnotfound = NULL), schedule = sched, quality = get_data_quality(),
     season = SEASON, week = WEEK_TO_SIM, seed = SEED, n_sims = N_TRIALS, git = run_git,
-    props = get0("props_results", ifnotfound = NULL)
+    props = get0("props_results", ifnotfound = NULL), plays = sim_plays
   )
   report_sim_bundle(sim_bundle)
 

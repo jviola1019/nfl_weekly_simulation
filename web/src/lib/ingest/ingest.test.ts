@@ -23,7 +23,7 @@ function variant(src: string, edit: (dir: string) => void): string {
 }
 const editJson = (path: string, f: (x: any) => any) => writeFileSync(path, JSON.stringify(f(JSON.parse(readFileSync(path, "utf8")))));
 
-const COUNTED = ["players", "markets", "venues", "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots", "teams", "games", "model_runs", "game_predictions", "recommendations", "source_status", "eval_windows",
+const COUNTED = ["players", "markets", "venues", "prop_projections", "prop_line_probs", "sim_samples", "sim_games", "play_summaries", "odds_snapshots", "teams", "games", "model_runs", "game_predictions", "recommendations", "source_status", "eval_windows",
   "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "clv_picks", "evidence_ledger", "bundle_ingests"];
 
 describe.skipIf(!hasDb)("bundle ingest (Postgres)", () => {
@@ -133,7 +133,7 @@ describe.skipIf(!hasDb)("player props, prices and whole games (Postgres)", () =>
   it("stores every optional table of a simulator bundle, with its lines as numbers", async () => {
     const bundle = loadBundle(SIMULATOR);
     await ingestBundle(db, bundle);
-    for (const t of ["players", "markets", "venues", "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots"] as const) {
+    for (const t of ["players", "markets", "venues", "prop_projections", "prop_line_probs", "sim_samples", "sim_games", "play_summaries", "odds_snapshots"] as const) {
       expect(await n(t), t).toBe(bundle.rows[t]!.length);
       expect(bundle.rows[t]!.length, t).toBeGreaterThan(0);
     }

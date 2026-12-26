@@ -14,7 +14,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import * as s from "../../db/schema";
 
-export const SCHEMA_VERSION = "1.1.0"; // 1.1.0: optional player, prop, odds and sample tables
+export const SCHEMA_VERSION = "1.2.0"; // 1.1.0: optional player, prop, odds and sample tables; 1.2.0: simulated plays
 export const SCHEMA_MAJOR = 1;
 
 /** Tables a bundle may carry, by file name, and the ingest order (FK-safe). */
@@ -29,6 +29,8 @@ export const BUNDLE_TABLES = {
   prop_projections: s.propProjections,
   prop_line_probs: s.propLineProbs,
   sim_samples: s.simSamples,
+  sim_games: s.simGames,
+  play_summaries: s.playSummaries,
   odds_snapshots: s.oddsSnapshots,
   recommendations: s.recommendations,
   source_status: s.sourceStatus,
@@ -45,7 +47,7 @@ export type BundleTableName = keyof typeof BUNDLE_TABLES;
 
 /** Files each bundle kind must (and may) carry. */
 export const BUNDLE_KINDS = {
-  weekly: { required: ["teams", "games", "game_predictions", "source_status"], optional: ["venues", "markets", "players", "score_distributions", "prop_projections", "prop_line_probs", "sim_samples", "odds_snapshots", "recommendations"] },
+  weekly: { required: ["teams", "games", "game_predictions", "source_status"], optional: ["venues", "markets", "players", "score_distributions", "prop_projections", "prop_line_probs", "sim_samples", "sim_games", "play_summaries", "odds_snapshots", "recommendations"] },
   backtest: {
     required: ["teams", "games", "eval_windows", "backtest_runs", "backtest_metrics", "calibration_bins", "promotion_gates", "evidence_ledger"],
     optional: ["clv_picks"]

@@ -277,6 +277,8 @@ Rscript scripts/run_matrix.R  # Should show 11/11 passed (golden-master needs ne
 | `R/bundle_writer.R` | Writes and validates R -> web bundles (`contracts/schema/`) |
 | `R/sim_bundle.R` | The simulator's weekly bundle, written by `run_week.R` |
 | `R/box_scores.R` | Player projections, whole simulated games and the prices a run saw, for that bundle |
+| `R/play_pool.R`, `R/play_engine.R`, `R/play_players.R` | Simulated games, one real snap at a time, and who had the ball |
+| `R/play_bundle.R`, `R/play_week.R` | Every game of a week played out for the bundle, and its summaries |
 | `R/prop_keys.R` | Canonical team abbreviations and exact player-id resolution for prop quotes |
 | `R/prop_pricing.R` | Devig per venue, Kalshi taker fee, EV at the best fresh quote |
 

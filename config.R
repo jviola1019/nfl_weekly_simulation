@@ -807,6 +807,12 @@ RUN_PLAYER_PROPS <- TRUE
 #' @default c("passing", "rushing", "receiving", "td")
 PROP_TYPES <- c("passing", "rushing", "receiving", "receptions", "td")
 
+#' @description Play every game out snap by snap for the simulated games pages (R/play_week.R)
+#' @default FALSE
+#' @note Reads four seasons of nflverse play-by-play. The engine's test and its result:
+#'   reports/2026-12-25/play-realism-v1/
+RUN_PLAY_ENGINE <- FALSE
+
 # Correlation coefficients (unvalidated config values, see docs/EVIDENCE_LEDGER.md)
 # These control how strongly player stats correlate with game outcomes
 
@@ -1185,6 +1191,7 @@ list2env(
     # Player props configuration (v2.9.0)
     RUN_PLAYER_PROPS = RUN_PLAYER_PROPS,
     PROP_TYPES = PROP_TYPES,
+    RUN_PLAY_ENGINE = RUN_PLAY_ENGINE,
     PROP_GAME_CORR_PASSING = PROP_GAME_CORR_PASSING,
     PROP_GAME_CORR_RUSHING = PROP_GAME_CORR_RUSHING,
     PROP_GAME_CORR_RECEIVING = PROP_GAME_CORR_RECEIVING,

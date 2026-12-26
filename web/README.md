@@ -90,10 +90,11 @@ A bundle is `bundles/<cycle_id>/manifest.json` plus one JSON array per table. Th
 2. writes the bundle in one transaction and is idempotent on the manifest's sha256;
 3. stores a QA-failed bundle as `qa_failed` without moving the publish pointer.
 
-Bundle tables: `teams`, `games`, `venues`, `markets`, `players`, `game_predictions`, `score_distributions`, `prop_projections`, `prop_line_probs`, `sim_samples`, `odds_snapshots`, `recommendations`, `source_status`, `eval_windows`, `backtest_runs`, `backtest_metrics`, `calibration_bins`, `promotion_gates`, `clv_picks`, `evidence_ledger`.
+Bundle tables: `teams`, `games`, `venues`, `markets`, `players`, `game_predictions`, `score_distributions`, `prop_projections`, `prop_line_probs`, `sim_samples`, `sim_games`, `play_summaries`, `odds_snapshots`, `recommendations`, `source_status`, `eval_windows`, `backtest_runs`, `backtest_metrics`, `calibration_bins`, `promotion_gates`, `clv_picks`, `evidence_ledger`.
 
 ## Security
 
 - Per-request CSP nonce (`src/lib/security/csp.ts`, set in `src/proxy.ts`) plus static headers (`src/lib/security/securityHeaders.mjs`).
 - Passwords are scrypt (N=65536, r=8, p=2) and checked in constant time. A DB-backed throttle applies per account, per IP and globally. Seeding the user again bumps `session_version`, which revokes existing sessions.
+- `/games/[id]/sim` shows a matchup's simulated games snap by snap, with named players and no pick, price or stake. The 3D view in `src/components/replay/stadium` is the only place `three` may be imported, and it loads only when a reader opens it.
 - `/desk`, `/desk/prices` and `/desk/sims` call `requireUser()`. Sportsbook prices are shown only there, and are never written into a bundle in CI (`R/box_scores.R`). Public pages select public columns only, and stakes are never rendered on them (tested at both the query and the page level).

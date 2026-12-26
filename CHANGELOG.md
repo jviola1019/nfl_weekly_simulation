@@ -4,6 +4,19 @@ All notable changes to the NFL Prediction Model are documented in this file.
 
 ## [Unreleased]
 
+### Web: simulated games and their 3D replay, off by default, from an engine that failed its tests (owner, 2026-12-26)
+
+- **The ask:** "Ship and use all aspects", after the play engine had failed. The owner chose to have the screens in the repository anyway. They stay switched off, and every screen that shows the engine's games says that it failed.
+- **Added:** `/games/[id]/sim`: a simulated game to step through on a flat field or in 3D, every play in words, the chance from any score and time, quarters and halves, who scores first, and how possessions end. Bundle tables `sim_games` and `play_summaries` (migration `0004`), written by `R/play_week.R` and `R/play_bundle.R`.
+- **Off:** `RUN_PLAY_ENGINE <- FALSE` in `config.R` is new and no run turns it on, so no game page links to these screens until the owner does. This reverses "no replay, quarter line, scorer chance or live chance from this engine reaches a page" below only when it is switched on.
+- **On the page, before anything simulated:** which checks the engine missed on 2023 and 2022, and that its scorers failed their own test on 2024. The scorer table repeats why. The game page and the desk's simulations carry the failure too. No price, pick or stake is shown.
+- **Fixed after a review:** in 3D, Play did nothing after a single step had finished; the 3D view could run off screen when the reader scrolled on while it loaded; safeties were counted as turnovers in "How possessions end".
+- **3D:** `three` 0.170.0 (MIT, exact version) is a new dependency, imported by one file and loaded only when a reader presses "Watch in 3D". The player, ball and stadium were modelled in Blender for this project (`web/public/replay/models.bin`, 462 KB). The line, the yards and the result are the simulation's; where each player runs is illustration, and the page says so. Readers who ask for less motion are not offered it.
+- **Verified here:** typecheck, lint and `next build` exit 0; 48 files, 325 web tests passed with Postgres; 16 browser tests passed, including axe, sideways scroll at 390, 768 and 1440 px in both themes, and the 3D view in software rendering. testthat: 975 tests; the 9 that fail on the machine used here (7 in `test-date-resolver.R`, 1 in `test-playoffs.R`, 1 in `test-prop-keys.R`) fail there in the same way without this change. The rest of the browser suite runs in CI.
+- **Run on a real week:** `run_week.R` played out all 16 games of 2026 week 16 on a machine of its own with the engine switched on locally (its QA passed; nothing from that run is committed), and the web app took the bundle in (8,634 rows, `db-check` 0 errors). The simulated-games page of every game opened at 390 px in both themes with no axe violation, no sideways scroll and no console error, and the 3D view drew. Against that run the browser suite gave 141 passed and 5 failed: three had only needed the season's evidence bundle loaded, and two desk tests looked for the fixture's invented players. Those two now read the run under test, and all five pass.
+- **On a slow phone:** the 3D view measures its own frames and lowers its detail, twice at most (`web/src/components/replay/stadium/pace.ts`).
+- **Not done:** it has not been measured on a real phone.
+
 ### Desk: prices across books and whole simulated games (owner, 2026-12-25)
 
 - **The ask:** an odds system that shows the best bets and the best book, player props in every simulation, and better tabs and spacing.
@@ -25,6 +38,27 @@ All notable changes to the NFL Prediction Model are documented in this file.
 - **Added:** `web/src/lib/drive.ts` and `DriveStrip.tsx` (a pick drawn as a drive: quarters are downs, the end zone is its number), `web/src/lib/scoreFit.ts` (the match between shaded final scores and a list of bets), and `docs/superpowers/specs/2026-12-25-drives-and-score-fit-design.md`.
 - **No page imports them.** No dependency, schema or R file changed.
 - **Verified:** `npm test` 207 passed, 42 skipped (the Postgres suites, no test database); typecheck and lint exit 0. `next build` and Playwright were not run locally; CI runs both.
+
+### Research: touchdown scorers from the play engine, tested on their own once and failed (owner, 2026-12-26)
+
+- **The ask:** test only first and anytime touchdown scorers, once on 2024, with stricter limits than before.
+- **Registered first:** `nfl_play_scorers_v1` (`reports/2026-12-26/play-scorers-v1/PROTOCOL.md`), committed and pushed as `e6f796e` before 2024 was downloaded for this engine. It is the third test of the same engine, and the protocol says so. The engine is unchanged from `f79ec6e`.
+- **2024: failed, 13 of 15 checks** (208 games, 4,709 player games).
+  - First scorer against the player's own scoring rate: +3.0% log skill, but the 95% interval reaches down to -0.3% and had to stay above 0.
+  - Scorers expected against scorers seen: -6.2%, interval -10.0% to -2.0%; it had to stay inside 10%, and missed by 0.003 of a point.
+- **What held up:** anytime scorers beat the player's own rate by 4.5% (Brier, 95% interval 2.5% to 6.4%), and the calibration slope was 0.853 (limit 0.85). Players given better than a 50% chance scored 51% of the time against 57% simulated.
+- **So:** scorer chances stay off the public pages. There is no retry, and no limit was moved.
+- **Tests:** `test-play-scorers.R` (5 checks): the protocol matches its hash, 2025 is never read, and the script refuses a second run.
+
+### Research: a play-by-play engine, tested twice and not shipped (owner, 2026-12-25)
+
+- **The ask:** simulated play-by-play, and a 3D replay of it "once it passes". One retry was allowed.
+- **Added:** `R/play_pool.R`, `R/play_engine.R` and `R/play_players.R` play a game out by drawing whole real snaps; `backtest/play/` runs the pre-registered test `nfl_play_realism_v1` (44 checks, limits fixed before 2023 was downloaded; the first-touchdown limit was amended once before that). Nothing in `run_week.R` or `web/` uses them. No dependency, config default or output changes.
+- **2023: failed, 42 of 44 checks.** Possessions ended in a score too rarely (-1.79 points, interval to -2.83, limit 2.5) and in a turnover too often (+1.22, interval to +1.89, limit 1.5).
+- **The engine then changed** (`RETRY.md` lists how, written before 2022 was downloaded): turnovers no longer follow team strength so closely, late plays answer to what the score needs, and four defects found by a review are fixed.
+- **2022, the one retry: failed, 42 of 44 checks.** The second quarter's share of points (-1.87, interval to -3.15, limit 2.5) and the calibration slope of the live chances (0.795, limit 0.80). No limit was moved.
+- **So:** no replay, quarter line, scorer chance or live chance from this engine reaches a page, and `three` is not added.
+- **Tests:** `test-play-pool.R` (14 checks) and `test-play-engine.R` (60 checks) pass, on invented snaps only.
 
 ### Web: Next.js 16.4.6, zod 4.6.7 and vitest 4.1.12, for security advisories (owner, 2026-11-12)
 
